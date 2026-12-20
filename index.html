@@ -116,7 +116,12 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
 .campline{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.4}
 .campwarn{color:var(--warn)}.campalert{color:var(--alert)}
 .srclink{display:block;color:var(--text);margin-top:6px;text-decoration:underline;text-underline-offset:2px}
-.capture{font:900 56px/1 'Doto',monospace;text-align:center;margin:18px 0 8px}/*SOS*/
+.capture{font:900 56px/1 'Doto',monospace;text-align:center;margin:18px 0 8px}
+.instrow{display:flex;gap:8px;margin-top:12px}.instrow .btn{margin:0;height:52px;font-size:17px}
+.insthd{font-size:17px;font-weight:600;color:var(--text);margin:2px 0 4px}
+.insthd.mine::after{content:' · this phone';color:var(--muted);font-weight:500;font-size:14px}
+.instlist{margin:6px 0 4px;padding-left:22px;font-size:15.5px;line-height:1.5;color:var(--text)}.instlist li{margin-bottom:5px}
+.instlist b{font-weight:600}/*SOS*/
 .sosbtn{border-color:var(--alert);color:var(--alert)}
 .top{gap:5px}.top .iconbtn{flex:none;padding:0 10px}.top h1{font-size:22px;min-width:0;overflow:hidden}   /* room for SOS */
 @media (max-width:379px){.top h1{font-size:18px;letter-spacing:0}.top .iconbtn{padding:0 8px}}
@@ -178,6 +183,13 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
 <div class="seg profrow hide" id="profRow"></div>
 
 <!-- Start: iPhone only lets a page read the motion sensors after a tap -->
+<!-- Install guide (20 Dec 2026): only in a browser tab, never in the installed app -->
+<div id="instCard" class="card hide">
+  <div class="cap">Put it on your home screen</div>
+  <p class="small" style="font-size:15px;line-height:1.45;margin:8px 0 0">It then opens like an app, full screen, and works with no signal.</p>
+  <div class="instrow"><button class="btn primary" id="instGo">Show me how</button><button class="btn" id="instNo" style="flex:0 0 34%">Not now</button></div>
+</div>
+
 <div id="startCard" class="card">
   <div class="cap">Before you start</div>
   <p class="small" style="font-size:15px;line-height:1.45;margin:8px 0 14px">Put the phone in its spot in the car
@@ -216,9 +228,35 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
 </div>
 
 <!-- Settings -->
+<div class="sheet" id="instSheet">
+  <div class="top"><h2 style="flex:1;margin:0">Install on your phone</h2><button class="iconbtn" id="instDone">Done</button></div>
+  <div class="card hide" id="instDone1"><div class="cap">Already installed</div><p class="campline" style="color:var(--text)">You're in the home-screen app. Nothing to do.</p></div>
+  <div class="card hide" id="instNative"><div class="cap">Quickest</div><button class="btn primary" id="instNow" style="margin:10px 0 0">Install now</button></div>
+  <div id="instCards">
+  <div class="card" id="instAndroid"><div class="cap">Android</div>
+    <div class="insthd" id="instHdChrome">Chrome</div>
+    <ol class="instlist"><li>Open this page in Chrome.</li><li>Tap <b>⋮</b> at the top right.</li>
+      <li>Tap <b>Add to home screen</b> (or <b>Install app</b>), then <b>Install</b>.</li></ol>
+    <div class="insthd" id="instHdSamsung" style="margin-top:10px">Samsung Internet</div>
+    <ol class="instlist"><li>Tap <b>≡</b> at the bottom right.</li><li>Tap <b>Add page to</b>, then <b>Home screen</b>.</li>
+      <li>If you see an install icon in the address bar, tapping that does the same.</li></ol></div>
+  <div class="card" id="instIos"><div class="cap">iPhone</div>
+    <div class="insthd" id="instHdSafari">Safari</div>
+    <ol class="instlist"><li>Open this page in Safari.</li><li>Tap <b>⋯</b> next to the address bar, then <b>Share</b> (or tap the Share icon if you can see it).</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Leave <b>Open as Web App</b> on, then tap <b>Add</b>.</li></ol>
+    <div class="insthd" id="instHdCrios" style="margin-top:10px">Chrome on iPhone</div>
+    <ol class="instlist"><li>Tap the <b>Share</b> icon at the top right.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>
+    <p class="campline">On iPhone the home-screen app keeps its own settings, separate from the browser. Set up your car and camp level from the home-screen icon.</p></div>
+  </div>
+  <div class="card"><div class="cap">After that</div>
+    <ol class="instlist"><li>Open it from the new icon once while you have signal, so it saves itself for use offline.</li>
+      <li>Allow motion when it asks, so it can read the level.</li></ol></div>
+</div>
+
 <div class="sheet" id="setSheet">
   <div class="top"><h2 style="flex:1;margin:0">Settings</h2><button class="iconbtn" id="setDone">Done</button></div>
   <button class="btn ckopen" id="ckOpen">Checklists and trip notes</button>
+  <button class="btn" id="instOpen">Install on your phone</button>
 
   <div class="card">
     <div class="cap">Profiles</div>
@@ -739,6 +777,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
   function begin() {
     started = true;
     $('startCard').classList.add('hide');
+    $('instCard').classList.add('hide');
     $('main').classList.remove('hide');
     if (sim) {
       $('sampleTag').classList.remove('hide');
@@ -1555,6 +1594,38 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
 /*END-SOS*/
 
   if (!APP.camp) { $('campCard').classList.add('hide'); $('campBtn').classList.add('hide'); }
+  /* ---- Install guide (20 Dec 2026): a card in a browser tab (never in the installed app, never in the sample view),
+     and Settings > Install on your phone at any time. Android Chrome gets a one-tap Install when it offers one. */
+  var instEvt = null, INST_NO = APP.id + '.instNo';
+  var UA = navigator.userAgent, onIOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var onAndroid = /Android/.test(UA), onSamsung = /SamsungBrowser/.test(UA), onCrios = /CriOS/.test(UA);
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); instEvt = e; instFill(); });
+  window.addEventListener('appinstalled', function () { instEvt = null; $('instCard').classList.add('hide'); instFill(); });
+  function instFill() {
+    var inApp = standalone();
+    $('instDone1').classList.toggle('hide', !inApp);
+    $('instNative').classList.toggle('hide', inApp || !instEvt);
+    var cards = $('instCards');
+    if (onIOS) cards.insertBefore($('instIos'), $('instAndroid'));   /* this phone's steps first */
+    $('instHdChrome').classList.toggle('mine', onAndroid && !onSamsung);
+    $('instHdSamsung').classList.toggle('mine', onSamsung);
+    $('instHdSafari').classList.toggle('mine', onIOS && !onCrios);
+    $('instHdCrios').classList.toggle('mine', onIOS && onCrios);
+  }
+  function instOpen() { instFill(); $('instSheet').classList.add('open'); $('instSheet').scrollTop = 0; }
+  $('instGo').onclick = instOpen;
+  $('instOpen').onclick = instOpen;
+  $('instDone').onclick = function () { $('instSheet').classList.remove('open'); };
+  $('instNo').onclick = function () { try { localStorage.setItem(INST_NO, '1'); } catch (e) { /* fine */ } $('instCard').classList.add('hide'); };
+  $('instNow').onclick = function () {
+    if (!instEvt) return;
+    instEvt.prompt();
+    instEvt.userChoice.then(function () { instEvt = null; instFill(); }).catch(function () { /* fine */ });
+  };
+  (function () {
+    var no = false; try { no = localStorage.getItem(INST_NO) === '1'; } catch (e) { /* fine */ }
+    if (!standalone() && !no && !sim) $('instCard').classList.remove('hide');
+  })();
   function refreshAll() { applyNight(); fillSettings(); if (started) render(); if (needsCar(S) && !sim && !$('carSheet').classList.contains('open')) openCar(R.profiles.length > 1); }
   applyNight();
   fillSettings();
