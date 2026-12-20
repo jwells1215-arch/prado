@@ -232,6 +232,7 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
     <div class="field"><label>Track widths</label><div class="seg" id="trackSeg"></div></div>
     <p>From the car's spec sheet or owner's manual. Track is wheel centre to wheel centre across one axle. Wider
       wheels, offset rims or spacers change it, so measuring tyre centre to tyre centre is better: then tick Measured.</p>
+    <div class="seg" style="margin-top:10px"><button id="carPick">Pick a car from the list</button></div>
   </div>
 
   <div class="card" id="campCard">
@@ -275,6 +276,7 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
   <div class="card">
     <p>The lift at each wheel comes from how far apart the wheels are, so the page needs three figures for this car.
       They are on the car's spec sheet or in the owner's manual (search the model and "wheelbase" and "track").</p>
+    <div class="field"><label>Pick a car to fill the figures, or type your own below</label><div class="seg col plist" id="cPresets"></div></div>
     <div class="field"><label>Car name</label><input type="text" id="cName" maxlength="20" placeholder="e.g. Prado, Ranger, Hilux"></div>
     <div class="trio">
       <div><input type="number" inputmode="numeric" id="cWb"><small>Wheelbase mm</small></div>
@@ -1102,13 +1104,42 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
   };
 
   function needsCar(p) { return !(p.wheelbase >= 1000 && p.trackF >= 800); }
+  /* Car presets (20 Dec 2026): makers' figures on standard wheels. Tap one to fill the setup sheet; every figure
+     can still be changed. Different wheels or spacers change the track, so measuring is still better.
+     FJ Cruiser: Toyota Japan spec sheet (GSJ15W, 2015): wheelbase 2690, track 1605 front and rear. Toyota Australia's
+       sales sheet says 1650 track; Toyota Canada and Australian listings say 1605, so 1605.
+     Triton MR dual cab 4x4 (2019 to 2023): CarExpert GLS and GSR dimensions: 3000, 1520 front, 1515 rear. */
+  var CAR_PRESETS = [
+    { name: 'FJ Cruiser', label: 'Toyota FJ Cruiser (2011 to 2016)', wb: 2690, tf: 1605, tr: 1605 },
+    { name: 'Triton', label: 'Mitsubishi Triton MR dual cab 4x4 (2019 to 2023)', wb: 3000, tf: 1520, tr: 1515 }
+  ];
+  function fillCarPresets() {
+    var el = $('cPresets'); el.innerHTML = '';
+    CAR_PRESETS.forEach(function (c) {
+      var b = document.createElement('button');
+      b.innerHTML = '<span></span><span class="small"></span>';
+      b.firstChild.textContent = c.label;
+      b.lastChild.textContent = c.wb + ' \u00B7 ' + c.tf + ' \u00B7 ' + c.tr;
+      var on = +$('cWb').value === c.wb && +$('cTf').value === c.tf && (+$('cTr').value || +$('cTf').value) === c.tr;
+      if (on) b.className = 'on';
+      b.onclick = function () {
+        $('cWb').value = c.wb; $('cTf').value = c.tf; $('cTr').value = c.tr === c.tf ? '' : c.tr;
+        if (!$('cName').value.trim()) $('cName').value = c.name;
+        $('carMsg').className = 'storeline'; $('carMsg').textContent = 'Filled from the maker\u2019s figures on standard wheels. Check them, then Save.';
+        fillCarPresets();
+      };
+      el.appendChild(b);
+    });
+  }
   function openCar(canCancel) {
     $('cName').value = S.name === 'My car' ? '' : S.name;
     $('cWb').value = S.wheelbase || ''; $('cTf').value = S.trackF || ''; $('cTr').value = S.trackR && S.trackR !== S.trackF ? S.trackR : '';
     $('carMsg').textContent = '';
+    fillCarPresets();
     $('carCancel').classList.toggle('hide', !canCancel);
     $('carSheet').classList.add('open');
   }
+  $('carPick').onclick = function () { openCar(true); };
   $('carCancel').onclick = function () { $('carSheet').classList.remove('open'); };
   $('carSave').onclick = function () {
     var wb = parseInt($('cWb').value, 10), tf = parseInt($('cTf').value, 10), tr = parseInt($('cTr').value, 10);
