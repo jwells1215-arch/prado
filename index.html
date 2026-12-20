@@ -116,13 +116,33 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
 .campline{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.4}
 .campwarn{color:var(--warn)}.campalert{color:var(--alert)}
 .srclink{display:block;color:var(--text);margin-top:6px;text-decoration:underline;text-underline-offset:2px}
-.capture{font:900 56px/1 'Doto',monospace;text-align:center;margin:18px 0 8px}
+.capture{font:900 56px/1 'Doto',monospace;text-align:center;margin:18px 0 8px}/*SOS*/
+.sosbtn{border-color:var(--alert);color:var(--alert)}
+.top{gap:5px}.top .iconbtn{flex:none;padding:0 10px}.top h1{font-size:22px;min-width:0;overflow:hidden}   /* room for SOS */
+@media (max-width:379px){.top h1{font-size:18px;letter-spacing:0}.top .iconbtn{padding:0 8px}}
+.call000{display:block;height:68px;border-radius:34px;background:var(--alert);color:#140504;text-align:center;
+  font:700 22px/68px 'Space Grotesk',sans-serif;text-decoration:none;margin-bottom:10px}
+.sosco{font:700 34px/1.15 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.3px;margin-top:8px;color:var(--text)}
+.sosco small{font-size:20px;color:var(--muted);margin-left:6px}
+.sossay{font-size:17px!important;line-height:1.5!important;color:var(--text)!important;margin:8px 0 0!important}
+.sosacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.sosacts button{min-height:48px;border-radius:12px;border:1.5px solid var(--border);background:var(--segoff);color:var(--text);font:500 15px 'Space Grotesk',sans-serif;padding:6px}
+.sosacts button:disabled{opacity:.4}
+.sosrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--border);color:var(--text);text-decoration:none;font-size:15px;line-height:1.3}
+.sosrow:first-of-type{border-top:0}
+.sosrow b{font-weight:600;white-space:nowrap;font-size:17px}
+.sosrow small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.sosrm{background:none;border:0;color:var(--warn);font:inherit;font-size:14px;text-decoration:underline;padding:6px 0}
+.soslist{margin:8px 0 0;padding-left:20px;font-size:15px;line-height:1.5;color:var(--text)}
+.soslist li{margin-bottom:4px}
+/*END-SOS*/
 </style>
 </head>
 <body>
 
 <div class="top">
-  <h1>LEVEL</h1>
+  <h1>LEVEL</h1><!--SOS-->
+  <button class="iconbtn sosbtn" id="sosBtn" aria-label="Emergency: where am I">SOS</button><!--END-SOS-->
   <button class="iconbtn hide" id="campBtn" aria-label="Camp status">Camp</button>
   <button class="iconbtn" id="nightBtn" aria-label="Day or night colours">Night</button>
   <button class="iconbtn" id="setBtn" aria-label="Settings">Settings</button>
@@ -268,7 +288,59 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
     <div class="card"><div class="cap">Also</div><div class="campline" id="cOther"></div></div>
   </div>
   <p class="small" style="padding:0 4px">Read-only. The phone only reads the node while this screen is open, and nothing is saved.</p>
-</div>
+</div><!--SOS-->
+
+<!-- Where am I (Prado only): position to read out to 000, saved spots, numbers -->
+<div class="sheet" id="sosSheet">
+  <div class="top"><h2 style="flex:1;margin:0">Where am I</h2><button class="iconbtn" id="sosDone">Done</button></div>
+  <a class="call000" href="tel:000">Call 000</a>
+  <div class="card">
+    <div class="row"><span class="cap" id="sosState">No position yet</span><span class="small" id="sosAge"></span></div>
+    <div id="sosPos" class="hide">
+      <div class="sosco" id="sosLat"></div>
+      <div class="sosco" id="sosLon"></div>
+      <div class="campline" id="sosDms"></div>
+      <div class="campline" id="sosAcc"></div>
+    </div>
+    <p class="note hide" id="sosErr"></p>
+    <button class="btn primary" id="sosGo" style="margin:12px 0 0">Find my position</button>
+    <div class="sosacts">
+      <button id="sosShare" disabled>Send it</button>
+      <button id="sosSms" disabled>Text it</button>
+      <button id="sosSave" disabled>Save spot</button>
+    </div>
+    <div class="storeline" id="sosMsg"></div>
+  </div>
+  <div class="card hide" id="sosSayCard"><div class="cap">Read this out</div><p class="sossay" id="sosSay"></p></div>
+  <div class="card"><div class="cap">Saved spots</div><div id="sosSpots"></div></div>
+  <div class="card"><div class="cap">Tell 000</div>
+    <ol class="soslist">
+      <li>Which service: police, fire or ambulance.</li>
+      <li>Where you are: read the position above, then the road or track, the nearest town and which way from it.</li>
+      <li>What happened, how many people, and who is hurt.</li>
+      <li>Stay on the line until they say to hang up. Keep the phone on and charged.</li>
+    </ol></div>
+  <div class="card"><div class="cap">Numbers</div>
+    <a class="sosrow" href="tel:000"><span>Police, fire, ambulance<small>Life in danger, or a fire</small></span><b>000</b></a>
+    <a class="sosrow" href="tel:112"><span>Same service from a mobile<small>Goes to the same 000 operators, no faster</small></span><b>112</b></a>
+    <a class="sosrow" href="tel:132500"><span>SES<small>Flood and storm help</small></span><b>132 500</b></a>
+    <a class="sosrow" href="tel:131444"><span>Police Assistance Line<small>Police help, no one in danger</small></span><b>131 444</b></a>
+    <a class="sosrow" href="tel:131126"><span>Poisons Information<small>Poisoning, snake and spider bites, stings</small></span><b>13 11 26</b></a>
+  </div>
+  <div class="card"><div class="row"><span class="cap">Fire information</span><span class="small" id="sosStateName"></span></div>
+    <div id="sosFire"></div>
+    <p class="campline">To report a fire, call 000. ABC local radio carries emergency broadcasts across the country.</p></div>
+  <div class="card"><div class="cap">No signal</div>
+    <ul class="soslist">
+      <li>A 000 call uses any mobile network with coverage, not just yours.</li>
+      <li>If the phone shows No Service there is no network, and 000 or 112 won't connect. Get to higher, open ground and try again.</li>
+      <li>On Wi-Fi with internet, Wi-Fi calling can reach 000.</li>
+      <li>You can't text 000 or 112.</li>
+      <li>With no coverage at all, a PLB or satellite device is the way out.</li>
+      <li>UHF 5 and 35 are emergency channels, but no official service listens. Call 000 first.</li>
+    </ul></div>
+  <p class="small" style="padding:0 4px">GPS works with no phone signal. Your position and saved spots stay on this phone and are only sent when you tap Send it or Text it.</p>
+</div><!--END-SOS-->
 
 <!-- First run, or a new profile with no car figures -->
 <div class="sheet" id="carSheet">
@@ -313,7 +385,7 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
      from these same files, changing only this block, the names and the icons, so neither falls behind.
      Both live on jwells1215-arch.github.io, which means they share the browser's storage and cache list, so
      each keeps its own storage names. The values here are Car Level's, so the source runs as Car Level. */
-  /*APP-CONFIG*/var APP = {"id": "prado", "key": "prado.v1", "oldKey": "prado.v0", "idb": "prado", "sign": "prado.sign", "camp": true, "importFrom": "pradoLevel.v2", "car3d": true};/*END-APP-CONFIG*/
+  /*APP-CONFIG*/var APP = {"id": "prado", "key": "prado.v1", "oldKey": "prado.v0", "idb": "prado", "sign": "prado.sign", "camp": true, "importFrom": "pradoLevel.v2", "car3d": true, "sos": true};/*END-APP-CONFIG*/
   /* Settings live on this phone only. v2 (19 Dec 2026): profiles, each with its own camp level, mount, levellers
      and car figures. Saved to localStorage and mirrored to IndexedDB; every save is read back so a phone that is
      not keeping settings (Private Browsing) says so. On an iPhone the home-screen app and Safari keep separate
@@ -1221,7 +1293,190 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
     $('nightBtn').textContent = R.night ? 'Day' : 'Night';
     document.querySelector('meta[name=theme-color]').content = R.night ? '#010201' : '#040604';
   }
-  $('nightBtn').onclick = function () { R.night = !R.night; save(); applyNight(); };
+  $('nightBtn').onclick = function () { R.night = !R.night; save(); applyNight(); };/*SOS*/
+
+  /* ---- Where am I (20 Dec 2026, Prado only): the GPS position in big print to read out to 000, a way to send it,
+     and saved spots with distance and direction back to them. Position and spots live under their own key on this
+     phone: not in the profiles, not in the share code. GPS only runs while this screen is open. */
+  var SOS_KEY = APP.id + '.sos';
+  var sosD = (function () { try { var v = JSON.parse(localStorage.getItem(SOS_KEY) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })();
+  if (!Array.isArray(sosD.spots)) sosD.spots = [];
+  function sosStore() { try { localStorage.setItem(SOS_KEY, JSON.stringify(sosD)); } catch (e) { /* full or private: fine */ } }
+  var sosWatch = null, sosFix = null, sosTick = null, sosLock = null, sosErrTxt = '', sosSaved = 0, sosOpen = false;
+  function sosDec(v, pos, neg) { return Math.abs(v).toFixed(5) + '°<small>' + (v < 0 ? neg : pos) + '</small>'; }
+  function sosParts(v) {
+    var a = Math.abs(v), d = Math.floor(a), mf = (a - d) * 60, m = Math.floor(mf), s = Math.round((mf - m) * 60);
+    if (s === 60) { s = 0; m++; } if (m === 60) { m = 0; d++; }
+    return { d: d, m: m, s: s, mm: ((a - Math.floor(a)) * 60).toFixed(3) };
+  }
+  function sosDms(v, pos, neg) { var p = sosParts(v); return p.d + '° ' + p.m + '′ ' + p.s + '″ ' + (v < 0 ? neg : pos); }
+  function sosDdm(v, pos, neg) { var p = sosParts(v); return Math.floor(Math.abs(v)) + '° ' + p.mm + '′ ' + (v < 0 ? neg : pos); }
+  function sosWords(v, pos, neg) { var p = sosParts(v); return p.d + ' degrees, ' + p.m + ' minutes, ' + p.s + ' seconds ' + (v < 0 ? neg : pos); }
+  function sosDist(a, b) {
+    var R = 6371000, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r;
+    var h = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) * Math.sin(dn / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function sosBear(a, b) {
+    var r = Math.PI / 180, y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r);
+    var x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r);
+    return (Math.atan2(y, x) / r + 360) % 360;
+  }
+  function sosKm(m) { return m < 1000 ? Math.round(m) + ' m' : (m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)) + ' km'; }
+  function sosAgo(ts) { var s = Math.round((Date.now() - ts) / 1000); return s < 60 ? s + ' s ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : hhmm(ts) + ' ' + dayName(ts); }
+  function sosText(f) {
+    return 'Our position: ' + Math.abs(f.lat).toFixed(5) + (f.lat < 0 ? ' S' : ' N') + ', ' + Math.abs(f.lon).toFixed(5) + (f.lon < 0 ? ' W' : ' E') +
+      ' (accurate to about ' + Math.round(f.acc) + ' m) at ' + hhmm(f.at) + ' ' + dayName(f.at) + '.\n' +
+      sosDms(f.lat, 'N', 'S') + ', ' + sosDms(f.lon, 'E', 'W') + '\nhttps://maps.google.com/?q=' + f.lat.toFixed(5) + ',' + f.lon.toFixed(5);
+  }
+  /* Fire information lines, one per state and territory (checked on the agencies' own pages 20 Dec 2026, except WA
+     from two guides). The state comes from a rough outline of the borders: close to a border it can pick the
+     neighbour, so every line stays on the list and the likely one goes first. */
+  var SOS_FIRE = [
+    ['NSW', 'New South Wales', 'NSW RFS Bush Fire Information Line', '1800 679 737'],
+    ['VIC', 'Victoria', 'VicEmergency Hotline', '1800 226 226'],
+    ['QLD', 'Queensland', '13 QGOV, Queensland Government enquiries', '13 74 68'],
+    ['SA', 'South Australia', 'CFS Information Hotline', '1800 362 361'],
+    ['WA', 'Western Australia', 'Emergency WA information line', '13 33 37'],
+    ['TAS', 'Tasmania', 'Tasmania Fire Service Information Line', '1800 000 699'],
+    ['NT', 'Northern Territory', 'NT Fire, non-emergency', '08 8999 3473'],
+    ['ACT', 'ACT', 'Access Canberra', '13 22 81']];
+  function sosState(lat, lon) {
+    if (!isFinite(lat) || !isFinite(lon) || lat > -9 || lat < -44 || lon < 112 || lon > 154) return null;
+    if (lat < -39.2) return 'TAS';
+    if (lon < 129) return 'WA';
+    if (lon < 138) return lat > -26 ? 'NT' : 'SA';
+    if (lon < 141) return lat > -26 ? 'QLD' : 'SA';
+    if (lat > -29 + Math.max(0, lon - 151) * 0.33) return 'QLD';
+    if (lat > -35.92 && lat < -35.12 && lon > 148.76 && lon < 149.4) return 'ACT';
+    var m = [[141, -34.02], [142, -34.13], [142.3, -34.16], [142.9, -34.6], [143.6, -35.32], [144.75, -36.11], [145.5, -35.87],   /* the Murray, roughly */
+      [146.9, -36.1], [147.5, -36.0], [148, -36.0], [148.2, -36.8], [150, -37.5]];
+    for (var i = 1; i < m.length; i++) if (lon <= m[i][0]) {
+      var b = m[i - 1][1] + (m[i][1] - m[i - 1][1]) * (lon - m[i - 1][0]) / (m[i][0] - m[i - 1][0]);
+      return lat < b ? 'VIC' : 'NSW';
+    }
+    return 'NSW';
+  }
+  var sosFireKey = '';
+  function sosFireList(use) {
+    var st = use ? sosState(use.lat, use.lon) : null, k = st || '-';
+    if (k === sosFireKey) return;
+    sosFireKey = k;
+    var list = SOS_FIRE.slice();
+    if (st) list.sort(function (a, b) { return (b[0] === st) - (a[0] === st); });
+    var name = st ? SOS_FIRE.filter(function (x) { return x[0] === st; })[0][1] : '';
+    $('sosStateName').textContent = st ? 'You look to be in ' + name : '';
+    var box = $('sosFire'); box.innerHTML = '';
+    list.forEach(function (x) {
+      var a = document.createElement('a'); a.className = 'sosrow'; a.href = 'tel:' + x[3].replace(/\D/g, '');
+      var l = document.createElement('span'); l.textContent = x[1] + (x[0] === st ? ' · you’re here' : '');
+      var sm = document.createElement('small'); sm.textContent = x[2]; l.appendChild(sm);
+      var b = document.createElement('b'); b.textContent = x[3];
+      a.appendChild(l); a.appendChild(b); box.appendChild(a);
+    });
+  }
+  function sosRender() {
+    if (!sosOpen) return;
+    var f = sosFix, use = f || (sosD.last && isFinite(sosD.last.lat) ? sosD.last : null);
+    var stale = f && Date.now() - f.at > 90000;
+    $('sosState').textContent = f ? (stale ? 'GPS · no new fix' : 'Live GPS') : sosWatch !== null ? (use ? 'Finding you · last known below' : 'Finding you') : use ? 'Last known position' : 'No position yet';
+    $('sosState').className = 'cap' + (!f && use || stale ? ' campwarn' : '');
+    $('sosAge').textContent = use ? (f ? 'fix ' : '') + sosAgo(use.at) : '';
+    $('sosPos').classList.toggle('hide', !use);
+    $('sosSayCard').classList.toggle('hide', !use);
+    if (use) {
+      $('sosLat').innerHTML = sosDec(use.lat, 'N', 'S');
+      $('sosLon').innerHTML = sosDec(use.lon, 'E', 'W');
+      $('sosDms').textContent = sosDms(use.lat, 'N', 'S') + ' · ' + sosDms(use.lon, 'E', 'W');
+      var acc = Math.round(use.acc), al = 'Accurate to about ' + acc + ' m';
+      if (isFinite(use.alt) && use.alt !== null) al += ' · height about ' + Math.round(use.alt) + ' m';
+      if (acc > 50) al += '. Rough: get into the open, away from the car, and wait for it to tighten.';
+      $('sosAcc').textContent = al;
+      $('sosAcc').className = 'campline' + (acc > 50 ? ' campwarn' : '');
+      $('sosSay').textContent = 'Latitude ' + sosWords(use.lat, 'north', 'south') + '. Longitude ' + sosWords(use.lon, 'east', 'west') + '.' +
+        (f ? '' : ' (This is where the phone last had GPS, at ' + hhmm(use.at) + '.)') +
+        ' In degrees and decimal minutes: ' + sosDdm(use.lat, 'N', 'S') + ', ' + sosDdm(use.lon, 'E', 'W') + '.';
+    }
+    sosFireList(use);
+    $('sosErr').textContent = sosErrTxt; $('sosErr').classList.toggle('hide', !sosErrTxt);
+    $('sosGo').classList.toggle('hide', sosWatch !== null);
+    $('sosShare').disabled = $('sosSms').disabled = !use;
+    $('sosSave').disabled = !f;
+    var box = $('sosSpots'); box.innerHTML = '';
+    if (!sosD.spots.length) { var e = document.createElement('p'); e.className = 'campline'; e.style.margin = '6px 0 0'; e.textContent = 'None yet. Tap Save spot at the car or camp, and this shows how far and which way back to it.'; box.appendChild(e); }
+    sosD.spots.forEach(function (sp, i) {
+      var row = document.createElement('div'); row.className = 'sosrow';
+      var l = document.createElement('span'); l.textContent = sp.name;
+      var sm = document.createElement('small');
+      if (use) {
+        var d = sosDist(use, sp), b = sosBear(use, sp);
+        sm.textContent = d < Math.max(15, use.acc) ? 'You are about here' : sosKm(d) + ' ' + ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(b / 45) % 8] + ' (' + Math.round(b) + '° true), straight line';
+      } else sm.textContent = 'Saved ' + hhmm(sp.at) + ' ' + dayName(sp.at);
+      l.appendChild(sm);
+      var rm = document.createElement('button'); rm.className = 'sosrm'; rm.textContent = 'Remove';
+      rm.onclick = function () { if (confirm('Remove "' + sp.name + '"?')) { sosD.spots.splice(i, 1); sosStore(); sosRender(); } };
+      row.appendChild(l); row.appendChild(rm); box.appendChild(row);
+    });
+  }
+  function sosStart() {
+    if (!navigator.geolocation) { sosErrTxt = 'This browser can’t read the GPS.'; sosRender(); return; }
+    if (sosWatch !== null) return;
+    sosErrTxt = '';
+    sosWatch = navigator.geolocation.watchPosition(function (p) {
+      var c = p.coords;
+      sosFix = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, alt: c.altitude, at: Date.now() };
+      sosErrTxt = '';
+      if (Date.now() - sosSaved > 15000 || !sosD.last || c.accuracy < sosD.last.acc) { sosD.last = sosFix; sosSaved = Date.now(); sosStore(); }
+      sosRender();
+    }, function (e) {
+      if (e.code === 1) {
+        navigator.geolocation.clearWatch(sosWatch); sosWatch = null;
+        sosErrTxt = 'Location is off for this app. ' + (IOS ? 'iPhone: Settings > Privacy & Security > Location Services, turn it on for Safari Websites, then tap Find my position.'
+          : 'Chrome: tap the icon left of the address bar, Permissions, Location, Allow. Then tap Find my position.');
+      } else sosErrTxt = 'Still waiting for GPS. Get out from under cover and give it a minute.';
+      sosRender();
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
+    sosRender();
+  }
+  function sosStop() { if (sosWatch !== null) navigator.geolocation.clearWatch(sosWatch); sosWatch = null; }
+  function sosWake() {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    navigator.wakeLock.request('screen').then(function (l) { sosLock = l; }).catch(function () { /* fine */ });
+  }
+  $('sosBtn').onclick = function () {
+    sosOpen = true; sosFix = null; $('sosMsg').textContent = '';
+    $('sosSheet').classList.add('open'); $('sosSheet').scrollTop = 0;
+    sosRender(); sosWake();
+    clearInterval(sosTick); sosTick = setInterval(sosRender, 1000);
+    try {   /* already allowed: start straight away. Otherwise wait for the tap so the phone asks properly. */
+      navigator.permissions.query({ name: 'geolocation' }).then(function (r) { if (r.state === 'granted' && sosOpen) sosStart(); }).catch(function () { /* ask on tap */ });
+    } catch (e) { /* ask on tap */ }
+  };
+  $('sosGo').onclick = sosStart;
+  $('sosDone').onclick = function () {
+    sosOpen = false; sosStop(); clearInterval(sosTick); sosTick = null;
+    if (sosLock) { sosLock.release().catch(function () {}); sosLock = null; }
+    $('sosSheet').classList.remove('open');
+    if (started) wake();
+  };
+  document.addEventListener('visibilitychange', function () { if (sosOpen && document.visibilityState === 'visible') sosWake(); });
+  function sosUse() { return sosFix || sosD.last; }
+  $('sosShare').onclick = function () {
+    var t = sosText(sosUse());
+    if (navigator.share) { navigator.share({ text: t }).catch(function () { /* closed */ }); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $('sosMsg').textContent = 'Copied. Paste it into a message.'; },
+      function () { $('sosMsg').textContent = t; });
+  };
+  $('sosSms').onclick = function () { location.href = 'sms:' + (IOS ? '&' : '?') + 'body=' + encodeURIComponent(sosText(sosUse())); };
+  $('sosSave').onclick = function () {
+    if (!sosFix) return;
+    var n = (prompt('Name this spot (e.g. Car, Camp, Track turn-off):', sosD.spots.length ? '' : 'Car') || '').trim().slice(0, 24);
+    if (!n) return;
+    sosD.spots.unshift({ name: n, lat: sosFix.lat, lon: sosFix.lon, at: Date.now() });
+    sosD.spots = sosD.spots.slice(0, 12); sosStore(); sosRender();
+    $('sosMsg').textContent = 'Saved "' + n + '" (accurate to about ' + Math.round(sosFix.acc) + ' m).';
+  };
+/*END-SOS*/
 
   if (!APP.camp) { $('campCard').classList.add('hide'); $('campBtn').classList.add('hide'); }
   function refreshAll() { applyNight(); fillSettings(); if (started) render(); if (needsCar(S) && !sim && !$('carSheet').classList.contains('open')) openCar(R.profiles.length > 1); }
