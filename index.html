@@ -144,7 +144,7 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
   <div id="heldBox" class="held hide"></div>
 
   <div class="card" id="planCard">
-    <div class="row"><span class="cap">Raise each wheel</span><span class="small">Left = passenger side</span></div>
+    <div class="row"><span class="cap">Raise each wheel</span><span class="small">Left = passenger side</span></div><!--CAR3D--><div class="row hide" id="viewRow"><span class="cap">Raise each wheel</span><span class="vseg" id="viewSeg"><button data-v="car">Car</button><button data-v="numbers">Numbers</button><button data-v="both">Both</button></span></div><div class="c3d hide" id="car3d" role="img" aria-label="The car tilted to the reading, with the lift at each wheel"></div><div class="small hide" id="car3dSide" style="margin-top:8px">Left = passenger side</div><!--END-CAR3D-->
     <div class="plan">
       <div class="tile" id="w0"><span class="cap">Front left</span><span><span class="num">--</span><span class="unit">mm</span></span><span class="adv"></span></div>
       <div class="car"><span class="arrow">▲</span><span>FRONT</span><span style="flex:1"></span><span>REAR</span></div>
@@ -311,7 +311,7 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
      from these same files, changing only this block, the names and the icons, so neither falls behind.
      Both live on jwells1215-arch.github.io, which means they share the browser's storage and cache list, so
      each keeps its own storage names. The values here are Car Level's, so the source runs as Car Level. */
-  /*APP-CONFIG*/var APP = {"id": "prado", "key": "prado.v1", "oldKey": "prado.v0", "idb": "prado", "sign": "prado.sign", "camp": true, "importFrom": "pradoLevel.v2"};/*END-APP-CONFIG*/
+  /*APP-CONFIG*/var APP = {"id": "prado", "key": "prado.v1", "oldKey": "prado.v0", "idb": "prado", "sign": "prado.sign", "camp": true, "importFrom": "pradoLevel.v2", "car3d": true};/*END-APP-CONFIG*/
   /* Settings live on this phone only. v2 (19 Dec 2026): profiles, each with its own camp level, mount, levellers
      and car figures. Saved to localStorage and mirrored to IndexedDB; every save is read back so a phone that is
      not keeping settings (Private Browsing) says so. On an iPhone the home-screen app and Safari keep separate
@@ -601,7 +601,8 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
       window.addEventListener('deviceorientation', onOrientation);
     }
     wake();
-    render();
+    render();/*CAR3D*/
+    loadCar3d();/*END-CAR3D*/
     setInterval(render, 250);
   }
   $('startBtn').onclick = function () {
@@ -655,7 +656,7 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
     var now = performance.now();
     var rd = held ? held.rd : reading(now);
     var calOk = S.cal.valid;
-    var note = '', noteOn = false;
+    var note = '', noteOn = false;/*CAR3D*/ var c3 = { kind: 'none' };/*END-CAR3D*/
     $('readCard').classList.toggle('muted', rd.kind === 'settling');
     $('planCard').classList.toggle('muted', rd.kind === 'settling');
 
@@ -702,7 +703,9 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
         if (P.lf.lift[j] > 0) toRaise++;
       }
       var steep = Math.abs(P.c.pitch) > 8 || Math.abs(P.c.roll) > 8;
-      var isLevel = !settling && calOk && Math.abs(P.c.pitch) <= S.tol && Math.abs(P.c.roll) <= S.tol;
+      var isLevel = !settling && calOk && Math.abs(P.c.pitch) <= S.tol && Math.abs(P.c.roll) <= S.tol;/*CAR3D*/
+      c3 = { kind: 'plan', pitch: P.c.pitch, roll: P.c.roll, level: isLevel, steep: steep, settling: settling, held: !!held, cal: calOk,
+        lifts: P.lf.lift.map(function (x) { return isLevel ? 0 : x; }), adv: P.adv.map(function (a) { return a.text || ''; }) };/*END-CAR3D*/
       for (var k = 0; k < 4; k++) {
         var ad = P.adv[k];
         var style = settling ? '' : isLevel ? 'none' : ad.code === 'lowest' ? 'lowest' : ad.code === 'toomuch' || ad.code === 'short' ? 'toomuch' : ad.code === 'none' ? 'none' : '';
@@ -738,7 +741,8 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
     $('holdBtn').textContent = held ? 'Back to live' : 'Hold these numbers';
     $('holdBtn').disabled = !held && !canHold;
     $('heldBox').classList.toggle('hide', !held);
-    if (held) $('heldBox').textContent = 'Held at ' + hhmm(held.at) + '. Take the phone to the wheels. Put it back in its spot and tap Back to live to check again.';
+    if (held) $('heldBox').textContent = 'Held at ' + hhmm(held.at) + '. Take the phone to the wheels. Put it back in its spot and tap Back to live to check again.';/*CAR3D*/
+    if (car3d) car3d.update(c3);/*END-CAR3D*/
   }
 
   function setState(kind, text) {
@@ -746,7 +750,30 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
     $('stateText').textContent = text;
   }
 
-  $('holdBtn').onclick = function () {
+/*CAR3D*/
+  /* 3D car (Prado app, 20 Dec 2026): Car, Numbers or Both in the plan card; loads after Start so the numbers
+     come first. No WebGL: the switch stays hidden and the tiles show as before. */
+  var car3d = null, VIEW_KEY = APP.id + '.view';
+  function readView() { try { var v = localStorage.getItem(VIEW_KEY); return v === 'numbers' || v === 'both' ? v : 'car'; } catch (e) { return 'car'; } }
+  function setView(v) {
+    $('car3d').classList.toggle('hide', v === 'numbers');
+    $('planCard').querySelector('.plan').classList.toggle('hide', v === 'car');
+    [].forEach.call(document.querySelectorAll('#viewSeg button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
+    try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* not kept: fine */ }
+  }
+  function loadCar3d() {
+    if (!APP.car3d || car3d) return;
+    import('./car3d.js').then(function (m) {
+      car3d = m.createCar3d($('car3d'));
+      if (!car3d) return;
+      $('planCard').querySelector('.row').classList.add('hide');
+      $('viewRow').classList.remove('hide'); $('car3dSide').classList.remove('hide');
+      [].forEach.call(document.querySelectorAll('#viewSeg button'), function (b) { b.onclick = function () { setView(b.getAttribute('data-v')); }; });
+      setView(readView());
+      render();
+    }).catch(function () { /* no 3D: tiles as before */ });
+  }
+/*END-CAR3D*/  $('holdBtn').onclick = function () {
     if (held) { held = null; render(); return; }
     var rd = reading(performance.now());
     if (rd.kind !== 'live') return;
