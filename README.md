@@ -8,4 +8,8 @@ source and published together), with:
   local network" prompt; iPhones get a link to the node's own page (Safari blocks the read).
 
 Settings stay in the browser on the phone. On first open it copies Car Level's profiles from the same phone.
+Checklists and trip notes (Settings > Checklists and trip notes): tick lists for packing and driving off, trip notes,
+export as text. Share one list with another phone as a link or QR code. QR codes: `qrcode.js` by Kazuhiko Arase, MIT
+(`LICENSE-qrcode.txt`).
+
 Read-only advice on a screen.

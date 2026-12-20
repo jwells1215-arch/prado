@@ -136,6 +136,33 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
 .soslist{margin:8px 0 0;padding-left:20px;font-size:15px;line-height:1.5;color:var(--text)}
 .soslist li{margin-bottom:4px}
 /*END-SOS*/
+/* Checklists and trip notes (20 Dec 2026, both apps): checklists.js */
+.ckopen{margin-bottom:10px}
+.cktabs{margin-bottom:10px}
+.ckpname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ckpn{flex:none;margin-left:10px;font-size:14px;opacity:.8}
+.ckbar{height:6px;border-radius:3px;background:var(--segoff);margin:10px 0 6px;overflow:hidden}
+.ckbar span{display:block;height:100%;width:0;background:var(--checked)}
+.ckitem{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;background:none;border:0;border-bottom:1px solid var(--border);
+  color:var(--text);font:inherit;font-size:16px;text-align:left;padding:6px 0}
+.ckitem .tick{flex:none;width:28px;height:28px;border-radius:7px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:17px}
+.ckitem.on .tick{background:var(--checked);border-color:var(--checked);color:var(--seltext)}
+.ckitem.on .ckt{color:var(--muted);text-decoration:line-through}
+.ckt{min-width:0;flex:1;overflow-wrap:anywhere;line-height:1.3}
+.ckitem.edit{gap:6px}
+.ckitem.edit .ckt{min-height:44px;background:none;border:0;color:var(--text);font:inherit;font-size:16px;text-align:left;padding:0;text-decoration:underline dotted var(--border);text-underline-offset:4px}
+.ckmini{flex:none;width:44px;height:44px;border-radius:12px;border:1.5px solid var(--border);background:var(--btn);color:var(--text);font:600 18px 'Space Grotesk',sans-serif;padding:0}
+.ckmini:disabled{opacity:.35}.ckrm{color:var(--warn)}
+.ckadd{display:flex;gap:8px;margin-top:12px}.ckadd input{flex:1;min-width:0;font-size:16px}
+.ckempty{margin:10px 0}
+.ckqr{background:var(--text);border-radius:12px;padding:8px;margin:10px auto;max-width:340px}
+.ckqr svg{display:block;width:100%;height:auto}.ckqrbg{fill:var(--text)}
+.cklink{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:0 0 8px}
+.cknote input{margin-bottom:8px}.cknote textarea{font:400 16px/1.45 'Space Grotesk',sans-serif}
+input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid var(--border);background:var(--segoff);color:var(--text);
+  font:500 16px 'Space Grotesk',sans-serif;padding:0 12px;color-scheme:dark;-webkit-user-select:text;user-select:text}
+.ckimpitems{margin:8px 0 10px;padding-left:20px;font-size:15px;line-height:1.5;color:var(--text)}
+#ckSheet{z-index:6}#ckSheet .levrm{min-height:44px}
 </style>
 </head>
 <body>
@@ -191,6 +218,7 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
 <!-- Settings -->
 <div class="sheet" id="setSheet">
   <div class="top"><h2 style="flex:1;margin:0">Settings</h2><button class="iconbtn" id="setDone">Done</button></div>
+  <button class="btn ckopen" id="ckOpen">Checklists and trip notes</button>
 
   <div class="card">
     <div class="cap">Profiles</div>
@@ -376,6 +404,54 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
   <button class="btn primary" id="calGo">Capture</button>
 </div>
 
+<!-- Checklists and trip notes (20 Dec 2026, both apps): checklists.js. Opens from Settings. -->
+<div class="sheet" id="ckSheet">
+  <div class="top"><h2 style="flex:1;margin:0">Checklists</h2><button class="iconbtn" id="ckDone">Done</button></div>
+  <div class="card hide" id="ckImport"><div class="cap">Shared list</div>
+    <div id="ckImpBody"><p style="margin-top:8px">Someone sent you a list: <b id="ckImpName" style="color:var(--text)"></b>, <span id="ckImpCount"></span>. Add it as a new list?</p>
+      <ul class="ckimpitems" id="ckImpItems"></ul>
+      <div class="seg"><button id="ckImpYes">Add it</button><button id="ckImpNo">No thanks</button></div></div>
+    <div class="storeline" id="ckImpMsg"></div></div>
+  <div class="seg cktabs" id="ckTabs"><button data-t="lists" class="on">Lists</button><button data-t="notes">Trip notes</button></div>
+  <div id="ckLists">
+    <div class="card"><div class="cap">Your lists</div>
+      <div class="seg col plist" id="ckPick" style="margin-top:8px"></div>
+      <div class="seg" style="margin-top:8px"><button id="ckNew">New list</button></div></div>
+    <p class="small hide" id="ckNone" style="padding:0 4px">No lists. Tap New list to start one.</p>
+    <div class="card" id="ckCard">
+      <div class="row"><span class="cap" id="ckName"></span><span class="small" id="ckProg"></span></div>
+      <div class="ckbar"><span id="ckBar"></span></div>
+      <div id="ckItems"></div>
+      <div class="ckadd"><input type="text" id="ckText" maxlength="120" placeholder="Add an item" enterkeyhint="done" aria-label="New item"><button class="iconbtn" id="ckAdd">Add</button></div>
+      <div class="seg" style="margin-top:10px"><button id="ckEdit">Edit items</button><button id="ckReset">Untick all</button></div>
+      <div class="seg" style="margin-top:6px"><button id="ckRen">Rename</button><button id="ckDel">Delete list</button><button id="ckShare">Share</button></div>
+      <button class="levrm hide" id="ckDelAll">Remove every item</button>
+      <div id="ckSharePanel" class="hide" style="margin-top:12px">
+        <div id="ckQrWrap"><p>On the other phone, point the camera at this code and open the link. It asks before adding the list. Ticks aren't sent.</p>
+          <div class="ckqr" id="ckQr"></div><p class="small hide" id="ckQrWords" style="text-align:center">Or send the link in a message.</p></div>
+        <div class="seg"><button id="ckSend">Send link</button><button id="ckCopy">Copy link</button></div>
+        <div class="storeline" id="ckShareMsg"></div>
+      </div>
+    </div>
+    <div class="card"><div class="cap">Bring in a shared list</div>
+      <p style="margin-top:8px">Got a list link in a message? Paste it here. On an iPhone this is how a list opened in Safari gets into the home-screen app.</p>
+      <input type="text" id="ckPaste" placeholder="Paste the link here" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Shared list link">
+      <div class="seg" style="margin-top:8px"><button id="ckPasteGo">Bring in</button></div>
+      <div class="storeline" id="ckPasteMsg"></div></div>
+  </div>
+  <div id="ckNotes" class="hide">
+    <button class="btn" id="ckNoteNew">New note</button>
+    <div id="ckNoteList"></div>
+  </div>
+  <div class="card"><div class="cap">Back up</div>
+    <p style="margin-top:8px">Your lists and notes stay on this phone only. Export them as text now and then, so a lost or reset phone doesn't take them with it.</p>
+    <div class="seg"><button id="ckExport">Export as text</button><button id="ckExportCopy">Copy all</button></div>
+    <textarea id="ckOut" class="hide" rows="6" readonly style="margin-top:8px" aria-label="Exported text"></textarea>
+    <div class="storeline" id="ckExpMsg"></div><div class="storeline" id="ckKeep"></div></div>
+</div>
+
+<script src="qrcode.js"></script>
+<script src="checklists.js"></script>
 <script src="level-core.js"></script>
 <script>
 (function () {
@@ -1483,6 +1559,7 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
   applyNight();
   fillSettings();
   if (needsCar(S) && !sim) openCar(false);
+  if (window.Checklists) Checklists.init(APP.id);   /* checklists and trip notes; opens a shared #list= link */
   if (sim && /[?&]go/.test(location.search)) begin();
 
   if ('serviceWorker' in navigator && window.isSecureContext && !sim) {
