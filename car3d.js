@@ -1,6 +1,6 @@
 /* 3D car on the level screen, Prado app only (20 Dec 2026, docs/PHONE_LEVEL_3D_CAR_DESIGN.md).
 
-   A picture of the plan the tiles already show: the car tilts to the reading (exaggerated 4 times, capped at 15
+   A picture of the plan the tiles already show: the car tilts to the reading (exaggerated 4 times by default, Settings > Car picture tilt; capped at 15
    degrees), an amber block stands beside each wheel to raise (taller for more lift) and a ring marks the wheel to
    leave. It never works anything out itself: index.html hands it the corrected pitch and roll and the four lifts
    from level-core.js, and it draws those.
@@ -12,7 +12,7 @@ import { buildPradoCar } from './prado-car.js';
 
 const WHEELS = [[-1.34, .9], [-1.34, -.9], [1.38, .9], [1.38, -.9]];   /* FL FR RL RR as x, z: front is -x, left +z */
 const NAMES = ['Front left', 'Front right', 'Rear left', 'Rear right'];
-const EXAG = 4, CAP = 15, OUT = .62, MM = 6 / 1000, D2R = Math.PI / 180;
+let exag = 4; const CAP = 15, OUT = .62, MM = 6 / 1000, D2R = Math.PI / 180;
 const VIEWS = {   /* big view snaps: camera angle round the car (0 = behind), height and distance */
   back: [0, .74, 21], front: [Math.PI, .74, 21], left: [Math.PI / 2, .32, 15.5], right: [-Math.PI / 2, .32, 15.5]
 };
@@ -76,13 +76,13 @@ export function createCar3d(card) {
   const rings = WHEELS.map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(.48, .64, 48), ringMat); scene.add(m); return m; });
 
   /* Small card (in the plan card) and the big view (its own sheet). One renderer; its canvas sits in whichever shows. */
-  card.innerHTML = '<div class="c3dtop">▲ FRONT</div><div class="c3dpill hide">LEVEL</div><div class="c3dfoot"><span class="fl">Tilt shown ×4</span><span>Tap to enlarge</span></div>';
+  card.innerHTML = '<div class="c3dtop">▲ FRONT</div><div class="c3dpill hide">LEVEL</div><div class="c3dfoot"><span class="fl"></span><span>Tap to enlarge</span></div>';
   const sheet = document.createElement('div');
   sheet.className = 'sheet'; sheet.id = 'bigCarSheet';
   sheet.innerHTML = '<div class="top"><h2 style="flex:1;margin:0">Car</h2><span class="vseg" id="bigViews">' +
     '<button data-v="back">Back</button><button data-v="front">Front</button><button data-v="left">Left</button><button data-v="right">Right</button>' +
     '</span><button class="iconbtn" id="bigDone">Done</button></div><div class="c3dbig"><div class="c3dtop"></div><div class="c3dpill hide">LEVEL</div></div>' +
-    '<div class="bighint">Drag to turn · pinch to zoom · tilt shown ×4 · left = passenger side</div>';
+    '<div class="bighint">Drag to turn · pinch to zoom · <span class="tw">tilt shown ×4</span> · left = passenger side</div>';
   document.body.appendChild(sheet);
   const bigHost = sheet.querySelector('.c3dbig');
 
@@ -90,7 +90,7 @@ export function createCar3d(card) {
   let info = null, lastKey = '', frame = 0;
 
   function pose(pitch, roll) {
-    const ex = v => Math.max(-CAP, Math.min(CAP, v * EXAG)) * D2R;
+    const ex = v => Math.max(-CAP, Math.min(CAP, v * exag)) * D2R;
     car.position.set(0, 0, 0);
     car.rotation.set(ex(roll), 0, ex(pitch));   /* nose down = +pitch about z (front is -x); left down = +roll about x */
     car.updateMatrixWorld(true);
@@ -116,6 +116,7 @@ export function createCar3d(card) {
     return base;
   }
 
+  function tiltWords() { return exag === 1 ? 'True tilt' : 'Tilt shown ×' + exag; }
   function project(v, W, H) { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }; }
 
   function label(host, cls, name, lines, x, y, side, W) {
@@ -145,7 +146,7 @@ export function createCar3d(card) {
     const W = host.clientWidth, H = host.clientHeight;
     if (!W || !H) return;
     const view = big.open ? big : SMALL;
-    const key = JSON.stringify([info, big.open, view.angle, view.elev, view.dist, W, H]);
+    const key = JSON.stringify([info, exag, big.open, view.angle, view.elev, view.dist, W, H]);
     if (key === lastKey) return;
     lastKey = key;
     if (renderer.domElement.parentNode !== host) host.insertBefore(renderer.domElement, host.firstChild);
@@ -172,7 +173,7 @@ export function createCar3d(card) {
     top.textContent = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? '◀ FRONT' : 'FRONT ▶') : dy < 0 ? '▲ FRONT' : '▼ FRONT';
     if (!big.open) {
       const fl = card.querySelector('.fl');
-      fl.textContent = plan && !info.cal ? 'Not calibrated · rough figures' : 'Tilt shown ×4';
+      fl.textContent = plan && !info.cal ? 'Not calibrated · rough figures' : tiltWords();
       fl.className = 'fl' + (plan && !info.cal ? ' w' : '');
     }
     if (level || (plan && info.steep)) return;
@@ -231,6 +232,8 @@ export function createCar3d(card) {
   return {
     /* info: { kind: 'plan' | 'none', pitch, roll (corrected, degrees), lifts [FL, FR, RL, RR] mm, adv [4] text,
        level, steep, settling, held, cal } */
-    update(next) { info = next; redraw(); }
+    update(next) { info = next; redraw(); },
+    /* Settings > Car picture tilt: 1 is the true angle. */
+    setExag(n) { exag = n; sheet.querySelector('.tw').textContent = tiltWords().toLowerCase(); lastKey = ''; redraw(); }
   };
 }

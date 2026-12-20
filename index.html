@@ -208,7 +208,7 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
   </div>
 
   <div class="card">
-    <div class="field"><label>Call it level within</label><div class="seg" id="tolSeg"></div></div>
+    <div class="field"><label>Call it level within</label><div class="seg" id="tolSeg"></div></div><!--CAR3D--><div class="field hide" id="tiltField" style="margin-top:12px"><label>Car picture tilt</label><div class="seg" id="tiltSeg"></div><div class="small" style="margin-top:6px">How far the car on the level screen leans for each degree. Only the picture: the numbers and lifts stay the same.</div></div><!--END-CAR3D-->
   </div>
 
   <div class="card">
@@ -754,6 +754,10 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
   /* 3D car (Prado app, 20 Dec 2026): Car, Numbers or Both in the plan card; loads after Start so the numbers
      come first. No WebGL: the switch stays hidden and the tiles show as before. */
   var car3d = null, VIEW_KEY = APP.id + '.view';
+  /* Car picture tilt (20 Dec 2026): how many times the real angle the picture leans. Per phone, default 4. */
+  var TILT_KEY = APP.id + '.tilt';
+  function readTilt() { try { var v = parseInt(localStorage.getItem(TILT_KEY), 10); return [1, 2, 3, 4, 6, 8].indexOf(v) >= 0 ? v : 4; } catch (e) { return 4; } }
+  function writeTilt(v) { try { localStorage.setItem(TILT_KEY, String(v)); } catch (e) { /* not kept: fine */ } }
   function readView() { try { var v = localStorage.getItem(VIEW_KEY); return v === 'numbers' || v === 'both' ? v : 'car'; } catch (e) { return 'car'; } }
   function setView(v) {
     $('car3d').classList.toggle('hide', v === 'numbers');
@@ -769,8 +773,9 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
       $('planCard').querySelector('.row').classList.add('hide');
       $('viewRow').classList.remove('hide'); $('car3dSide').classList.remove('hide');
       [].forEach.call(document.querySelectorAll('#viewSeg button'), function (b) { b.onclick = function () { setView(b.getAttribute('data-v')); }; });
+      car3d.setExag(readTilt()); $('tiltField').classList.remove('hide');
       setView(readView());
-      render();
+      fillSettings(); render();
     }).catch(function () { /* no 3D: tiles as before */ });
   }
 /*END-CAR3D*/  $('holdBtn').onclick = function () {
@@ -807,7 +812,8 @@ input[type=text],input[type=number]{width:100%;height:48px;border-radius:12px;bo
     $('calProf').textContent = S.name;
     storeLine();
     profRow();
-    seg('tolSeg', [[0.2, '0.2°'], [0.3, '0.3°'], [0.5, '0.5°']], S.tol, function (v) { S.tol = v; });
+    seg('tolSeg', [[0.2, '0.2°'], [0.3, '0.3°'], [0.5, '0.5°']], S.tol, function (v) { S.tol = v; });/*CAR3D*/
+    if (car3d) seg('tiltSeg', [[1, 'True'], [2, '\u00D72'], [3, '\u00D73'], [4, '\u00D74'], [6, '\u00D76'], [8, '\u00D78']], readTilt(), function (v) { writeTilt(v); car3d.setExag(v); });/*END-CAR3D*/
     fillLevs();
     seg('trackSeg', [[false, 'Spec sheet'], [true, 'Measured']], S.trackMeasured, function (v) { S.trackMeasured = v; });
     seg('campSeg', [[false, 'No'], [true, 'Yes']], S.camp, function (v) { S.camp = v; });
