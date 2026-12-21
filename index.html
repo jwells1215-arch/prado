@@ -168,6 +168,16 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
   font:500 16px 'Space Grotesk',sans-serif;padding:0 12px;color-scheme:dark;-webkit-user-select:text;user-select:text}
 .ckimpitems{margin:8px 0 10px;padding-left:20px;font-size:15px;line-height:1.5;color:var(--text)}
 #ckSheet{z-index:6}#ckSheet .levrm{min-height:44px}
+/* Tyre pressures (21 Dec 2026, both apps): tyres.js */
+.tyrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:6px;padding:8px 12px;
+  border-radius:12px;border:1.5px solid var(--border);background:var(--segoff);color:var(--text);font:500 15.5px 'Space Grotesk',sans-serif;text-align:left}
+.tyrow.on{background:var(--checked);color:var(--seltext);border-color:var(--checked)}
+.tyrow .tyval{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tyrow.tyoff .tyval{opacity:.6}
+.tygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.tygrid > div{min-width:0;border:1.5px solid var(--border);border-radius:12px;padding:10px}
+.tygrid input{margin-top:6px}
+.tyhead{display:flex;justify-content:space-between;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:10px;padding:0 12px}
 </style>
 </head>
 <body>
@@ -256,6 +266,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
 <div class="sheet" id="setSheet">
   <div class="top"><h2 style="flex:1;margin:0">Settings</h2><button class="iconbtn" id="setDone">Done</button></div>
   <button class="btn ckopen" id="ckOpen">Checklists and trip notes</button>
+  <button class="btn ckopen" id="tyOpen">Tyre pressures</button>
   <button class="btn" id="instOpen">Install on your phone</button>
 
   <div class="card">
@@ -488,8 +499,60 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     <div class="storeline" id="ckExpMsg"></div><div class="storeline" id="ckKeep"></div></div>
 </div>
 
+<!-- Tyre pressures (21 Dec 2026, both apps): tyres.js. Opens from Settings. -->
+<div class="sheet" id="tySheet">
+  <div class="top"><h2 style="flex:1;margin:0">Tyre pressures</h2><button class="iconbtn" id="tyDone">Done</button></div>
+  <div class="card"><div class="cap">Your road pressures, cold</div>
+    <p style="margin-top:8px">From the door placard, or what your tyre shop sets for your load. A bullbar, winch or heavy load usually needs more up front.</p>
+    <div class="seg" id="tyUnit"><button data-u="psi">psi</button><button data-u="kpa">kPa</button></div>
+    <div class="tygrid">
+      <div><div class="cap" style="font-size:11.5px">Front, <span class="tyunit">psi</span></div><input type="number" id="tyF" inputmode="decimal" step="any" aria-label="Front road pressure"></div>
+      <div><div class="cap" style="font-size:11.5px">Rear, <span class="tyunit">psi</span></div><input type="number" id="tyR" inputmode="decimal" step="any" aria-label="Rear road pressure"></div>
+    </div>
+    <div class="field"><label>Tyre type</label>
+      <div class="seg" id="tyLt"><button data-lt="true">Light truck (LT)</button><button data-lt="false">Passenger</button><button data-lt="null">Not sure</button></div></div>
+    <div class="campline" id="tyLtHint"></div>
+  </div>
+  <p class="small" id="tyNone" style="padding:0 4px">Put in your road pressures and the guide works out the rest.</p>
+  <div id="tyTargets" class="hide">
+    <div class="card"><div class="cap" id="tySelName"></div>
+      <div class="campgrid">
+        <div><div class="cap" style="font-size:11.5px">Front</div><div class="num campmid" id="tySelF">--</div><div class="campline"><span class="tyunit">psi</span><span id="tySelFo"></span></div></div>
+        <div><div class="cap" style="font-size:11.5px">Rear</div><div class="num campmid" id="tySelR">--</div><div class="campline"><span class="tyunit">psi</span><span id="tySelRo"></span></div></div>
+      </div>
+      <div class="campline" id="tySelNote"></div></div>
+    <div class="card"><div class="cap">Where you're driving</div>
+      <div class="tyhead"><span>Tap one</span><span>Front / rear</span></div>
+      <div id="tyList"></div></div>
+  </div>
+  <div class="card"><div class="cap">4 psi check</div>
+    <p style="margin-top:8px">Is your road pressure right for the load? Set it cold, drive 20 to 30 minutes on bitumen at normal speed, then read the same tyres again. It doesn't work on corrugations.</p>
+    <div class="tygrid">
+      <div><div class="cap" style="font-size:11.5px">Front cold</div><input type="number" id="tyCF" inputmode="decimal" step="any" aria-label="Front cold"></div>
+      <div><div class="cap" style="font-size:11.5px">Front hot</div><input type="number" id="tyHF" inputmode="decimal" step="any" aria-label="Front hot"></div>
+      <div><div class="cap" style="font-size:11.5px">Rear cold</div><input type="number" id="tyCR" inputmode="decimal" step="any" aria-label="Rear cold"></div>
+      <div><div class="cap" style="font-size:11.5px">Rear hot</div><input type="number" id="tyHR" inputmode="decimal" step="any" aria-label="Rear hot"></div>
+    </div>
+    <div class="campline" id="tyOutF"></div><div class="campline" id="tyOutR"></div></div>
+  <div class="card"><div class="cap">Keep in mind</div>
+    <ul class="ckimpitems">
+      <li>Pump back up before bitumen or higher speeds.</li>
+      <li>15 psi is the floor except in an emergency. Under about 20 psi a tyre can roll off the rim.</li>
+      <li>The lower you go, the slower you drive. Sidewalls heat up fast at speed. No guide gives a number, so go easy.</li>
+      <li>Ground clearance drops as the tyres flatten, by as much as 50 mm.</li>
+      <li>These are starting points for light truck tyres, not your tyre maker's figure for your load.</li>
+    </ul></div>
+  <div class="card"><div class="cap">Where the figures come from</div>
+    <a class="srclink" href="https://coopertires.com.au/general-advice/tyre-pressure-guide/" target="_blank" rel="noopener">Cooper Tires: tyre pressure guide</a>
+    <a class="srclink" href="https://www.4x4australia.com.au/gear/how-to-manage-tyre-pressures" target="_blank" rel="noopener">4X4 Australia: how to manage tyre pressures</a>
+    <a class="srclink" href="https://unsealed4x4.com.au/4x4-tyre-pressure-guide/" target="_blank" rel="noopener">Unsealed 4X4: tyre pressure guide</a>
+    <a class="srclink" href="https://www.tyrepower.com.au/news/off-roading-tyre-pressures" target="_blank" rel="noopener">Tyrepower: off-roading tyre pressures</a>
+    <p class="small" style="margin-top:8px">Saved on this phone only. Read-only advice.</p></div>
+</div>
+
 <script src="qrcode.js"></script>
 <script src="checklists.js"></script>
+<script src="tyres.js"></script>
 <script src="level-core.js"></script>
 <script>
 (function () {
@@ -1631,6 +1694,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
   fillSettings();
   if (needsCar(S) && !sim) openCar(false);
   if (window.Checklists) Checklists.init(APP.id);   /* checklists and trip notes; opens a shared #list= link */
+  if (window.Tyres) Tyres.init(APP.id);   /* tyre pressures: air-down guide and 4 psi check (21 Dec 2026) */
   if (sim && /[?&]go/.test(location.search)) begin();
 
   if ('serviceWorker' in navigator && window.isSecureContext && !sim) {

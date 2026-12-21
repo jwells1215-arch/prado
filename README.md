@@ -13,3 +13,6 @@ export as text. Share one list with another phone as a link or QR code. QR codes
 (`LICENSE-qrcode.txt`).
 
 Read-only advice on a screen.
+
+Tyre pressures (Settings > Tyre pressures): an air-down guide from your own road pressures, with a 4 psi check. Starting
+points from Cooper Tires, 4X4 Australia, Unsealed 4X4 and Tyrepower guides, for light truck tyres. Read-only advice.
