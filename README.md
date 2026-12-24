@@ -16,3 +16,11 @@ Read-only advice on a screen.
 
 Tyre pressures (Settings > Tyre pressures): an air-down guide from your own road pressures, with a 4 psi check. Starting
 points from Cooper Tires, 4X4 Australia, Unsealed 4X4 and Tyrepower guides, for light truck tyres. Read-only advice.
+
+Which way to park: when turning the car on the spot would need noticeably less lift, or make your levellers fit, the
+level screen says so ("Nose about 45° right"). Side-on to a slope needs the least lift, because a car is narrower than
+it is long. Settings > How you sleep (along or across the car) adds head-uphill advice when nothing fits.
+
+Drive (the Level | Drive switch): side slope and up or down while driving, in whole degrees with words. Uses the gyro,
+accelerometer and GPS speed (to take the lean of a bend back out). Indication only, about ±1°: it never warns and never
+says what's safe. Needs camp level set first.

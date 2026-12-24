@@ -240,11 +240,104 @@
   function pitchWords(p) { return Math.abs(p) < 0.05 ? 'level' : p > 0 ? 'nose down' : 'nose up'; }
   function rollWords(r) { return Math.abs(r) < 0.05 ? 'level' : r > 0 ? 'left side down' : 'right side down'; }
 
+  /* ---- Which way to park (phone, 24 Dec 2026) ----
+     The ground under the car is taken as one flat slope, found from this reading (camp-level corrected pitch and
+     roll). Turning the car on the spot changes how that slope splits into pitch and roll. Because the track is much
+     narrower than the wheelbase, side-on to the slope needs the least lift (3 degrees: about 140 mm nose into it,
+     about 80 mm side-on on a Prado). Real ground is not a plane, so the screen says to check again after turning.
+     turn: degrees the nose turns, + = to the right (clockwise from above). */
+  function turned(pitch, roll, turn) {
+    var sx = Math.tan(pitch * D2R), sy = Math.tan(roll * D2R);   /* downhill: + forward (nose down), + left */
+    var c = Math.cos(turn * D2R), s = Math.sin(turn * D2R);
+    return { pitch: Math.atan(sx * c - sy * s) * R2D, roll: Math.atan(sy * c + sx * s) * R2D };
+  }
+  function parkEval(pitch, roll, wb, tf, tr, levs) {
+    var lf = lifts(pitch, roll, wb, tf, tr);
+    var adv = planLevs(levs, lf.lift, lf.lowest);
+    var ok = adv.every(function (a) { return a.code !== 'toomuch' && a.code !== 'short'; });
+    var wheels = lf.lift.filter(function (x) { return x > 0; }).length;
+    return { max: Math.max.apply(null, lf.lift), wheels: wheels, ok: ok, pitch: pitch, roll: roll };
+  }
+  /* Returns null when turning would not help enough to mention, otherwise
+     {kind, turn, now, then}: kind 'fits' (now too much for the levellers, turned it fits), 'less' (both fit,
+     turned saves at least 25 mm), 'headup' (it fits no way round: turn so what's left runs head to toe in the bed,
+     and sleep head uphill). opts.sleep: 'along' or 'across' the car, else no headup advice. now/then: {max mm,
+     wheels, ok}; headup adds noseUp / leftUp (which end or side is uphill once turned). */
+  function parkTurn(pitch, roll, wb, tf, tr, levs, opts) {
+    opts = opts || {};
+    var slope = Math.atan(Math.sqrt(Math.pow(Math.tan(pitch * D2R), 2) + Math.pow(Math.tan(roll * D2R), 2))) * R2D;
+    if (!(wb > 0 && tf > 0) || slope < 0.8) return null;
+    var now = parkEval(pitch, roll, wb, tf, tr, levs);
+    var best = null, along = null;
+    for (var t = -165; t <= 180; t += 15) {
+      var a = turned(pitch, roll, t);
+      var e = parkEval(a.pitch, a.roll, wb, tf, tr, levs);
+      e.turn = t;
+      if (!best || (e.ok !== best.ok ? e.ok : e.max !== best.max ? e.max < best.max : Math.abs(t) < Math.abs(best.turn))) best = e;
+      /* the slope along the bed: sleeping along the car, least roll left over (nose up or down the slope);
+         sleeping across, least pitch left over (side-on). Then the smaller turn. */
+      var rl = Math.abs(opts.sleep === 'across' ? a.pitch : a.roll);
+      if (!along || rl < along.rl - 0.05 || (Math.abs(rl - along.rl) <= 0.05 && Math.abs(t) < Math.abs(along.turn))) along = { rl: rl, turn: t, e: e, noseUp: a.pitch < 0, leftUp: a.roll < 0 };
+    }
+    if (best.ok && !now.ok) return { kind: 'fits', turn: best.turn, now: now, then: best };
+    if (best.ok && now.ok) return best.turn !== 0 && now.max - best.max >= 25 ? { kind: 'less', turn: best.turn, now: now, then: best } : null;
+    if (opts.sleep !== 'along' && opts.sleep !== 'across') return null;
+    return { kind: 'headup', sleep: opts.sleep, turn: along.turn, noseUp: along.noseUp, leftUp: along.leftUp, now: now, then: along.e };
+  }
+  function turnWords(t) {
+    if (t === 0) return 'as it is';
+    if (Math.abs(t) === 180) return 'facing the other way';
+    return 'nose about ' + Math.abs(t) + '\u00b0 ' + (t > 0 ? 'right' : 'left');
+  }
+
+  /* ---- Driving tilt (phone, 24 Dec 2026) ----
+     Indication only (DECISIONS section 25): plain numbers, never a warning. A complementary filter: the gyro carries
+     the up direction through bumps and bends, and the accelerometer pulls it back slowly. Cornering pushes the
+     accelerometer sideways (speed x yaw rate), so that is taken off when GPS speed is known; while turning hard,
+     braking or on rough ground the accelerometer is barely trusted and the reading is marked rough.
+     All vectors in the phone's frame. st: from driveNew(). s: {t ms, acc: gravity reaction (points up at rest), m/s2,
+     rot: [x, y, z] deg/s or null, speed: m/s or null, left: the car's left as a phone-frame unit vector}. */
+  var G0 = 9.80665;
+  function driveNew() { return { e: null, t: 0, roughAt: -1e12, gyroSign: 1 }; }
+  function driveStep(st, s) {
+    var f = s.acc;
+    var fl = Math.sqrt(dot(f, f));
+    if (!(fl > 0)) return st;
+    if (!st.e) { st.e = [f[0] / fl, f[1] / fl, f[2] / fl]; st.t = s.t; st.roughAt = s.t; return st; }
+    var dt = Math.min(Math.max((s.t - st.t) / 1000, 0), 0.2);
+    st.t = s.t;
+    var e = st.e, yaw = 0, w = null;
+    if (s.rot) {
+      w = [s.rot[0] * D2R * st.gyroSign, s.rot[1] * D2R * st.gyroSign, s.rot[2] * D2R * st.gyroSign];
+      var c = cross(w, e);
+      e = unit([e[0] - c[0] * dt, e[1] - c[1] * dt, e[2] - c[2] * dt]);
+      yaw = dot(w, e);   /* rad/s about up, + = turning left */
+    }
+    var m = f;
+    if (s.speed !== null && s.speed !== undefined && s.left) {
+      var ac = yaw * s.speed;   /* towards the inside of the bend: + = to the left */
+      m = [f[0] - ac * s.left[0], f[1] - ac * s.left[1], f[2] - ac * s.left[2]];
+    }
+    var ml = Math.sqrt(dot(m, m));
+    var calm = Math.abs(ml / G0 - 1) < 0.06 && Math.abs(yaw) * R2D < 4 && (s.speed !== null && s.speed !== undefined || Math.abs(yaw) * R2D < 1.5);
+    if (!calm) st.roughAt = s.t;
+    var tau = calm ? 1.5 : w ? 20 : 4;
+    var k = Math.min(1, dt / tau);
+    e = unit([e[0] + k * (m[0] / ml - e[0]), e[1] + k * (m[1] / ml - e[1]), e[2] + k * (m[2] / ml - e[2])]);
+    st.e = e;
+    st.rough = !w || s.t - st.roughAt < 1500;
+    return st;
+  }
+  function climbWords(p) { return Math.abs(p) < 0.5 ? 'level' : p > 0 ? 'descending' : 'climbing'; }
+  function sideWords(r) { return Math.abs(r) < 0.5 ? 'level' : r > 0 ? 'left side down' : 'right side down'; }
+
   var api = {
     FL: FL, FR: FR, RL: RL, RR: RR, MOUNTS: MOUNTS, FRONT_EDGES: FRONT_EDGES,
     upFromOrientation: upFromOrientation, bodyAny: bodyAny, unit: unit, dot: dot, autoEdge: autoEdge, snapUp: snapUp,
     toBody: toBody, angles: angles, correct: correct, turnaround: turnaround, round5: round5,
     lifts: lifts, maxLift: maxLift, advice: advice, planLevs: planLevs, pitchWords: pitchWords, rollWords: rollWords,
+    turned: turned, parkTurn: parkTurn, turnWords: turnWords, cross: cross,
+    driveNew: driveNew, driveStep: driveStep, climbWords: climbWords, sideWords: sideWords,
     WHEEL_NAMES: ['FRONT LEFT', 'FRONT RIGHT', 'REAR LEFT', 'REAR RIGHT']
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

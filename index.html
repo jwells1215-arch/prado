@@ -177,6 +177,15 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
 .tygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .tygrid > div{min-width:0;border:1.5px solid var(--border);border-radius:12px;padding:10px}
 .tygrid input{margin-top:6px}
+.modeseg{margin-bottom:10px}
+.park{border-top:1.5px solid var(--border);margin-top:12px;padding-top:12px}
+.park .go{font-size:22px;font-weight:600;margin:6px 0 4px;line-height:1.2}
+.park p{font-size:14.5px;line-height:1.4;margin:4px 0 0}
+.dread{display:flex;align-items:baseline;gap:4px}
+.dread .num{font-size:84px}
+.dread .deg{font-family:'Doto',monospace;font-weight:900;font-size:34px;color:var(--text);align-self:flex-start;margin-top:6px}
+.dwords{font-size:19px;color:var(--muted);margin:2px 0 4px}
+.dmax{font-size:15px;line-height:1.5;margin-top:6px}
 .tyhead{display:flex;justify-content:space-between;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:10px;padding:0 12px}
 </style>
 </head>
@@ -191,6 +200,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
 </div>
 
 <div class="seg profrow hide" id="profRow"></div>
+<!-- Level or Drive (24 Dec 2026): Drive is its own view, so levelling stays parked only -->
+<div class="seg modeseg hide" id="modeSeg"><button data-m="level" class="on">Level</button><button data-m="drive">Drive</button></div>
 
 <!-- Start: iPhone only lets a page read the motion sensors after a tap -->
 <!-- Install guide (20 Dec 2026): only in a browser tab, never in the installed app -->
@@ -229,12 +240,35 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
       <div><div class="cap">Roll</div><span class="num" id="rNum">--</span><span class="deg">°</span><div class="words" id="rWords">&nbsp;</div></div>
     </div>
     <div class="verdict" id="verdict">Starting</div>
+    <div class="park hide" id="park"><div class="cap">Which way to park</div><div class="go" id="parkGo"></div><p id="parkWhy"></p>
+      <p class="small" id="parkNote">Worked out as if the ground is one even slope. Check again once you've turned.</p></div>
     <div class="state"><span class="ring hollow" id="ring"></span><span id="stateText">WAITING · phone sensors</span></div>
     <div class="note hide" id="note"></div>
     <div class="ref" id="ref"></div>
   </div>
 
   <button class="btn primary" id="holdBtn">Hold these numbers</button>
+</div>
+
+<!-- Drive (24 Dec 2026, both apps): tilt while driving. Indication only, never a warning (DECISIONS section 25):
+     plain numbers and words, no colours, no tipping car, no thresholds, nothing that sounds. -->
+<div id="drive" class="hide">
+  <div id="dSample" class="sample hide">SAMPLE · NOT LIVE</div>
+  <div class="card" id="dCard">
+    <div class="cap">Side slope</div>
+    <div class="dread"><span class="num" id="dSide">--</span><span class="deg">°</span></div>
+    <div class="dwords" id="dSideW">&nbsp;</div>
+    <div class="cap" style="margin-top:12px">Up or down</div>
+    <div class="dread"><span class="num" id="dClimb">--</span><span class="deg">°</span></div>
+    <div class="dwords" id="dClimbW">&nbsp;</div>
+    <div class="state" style="margin-top:8px"><span class="ring hollow" id="dRing"></span><span id="dState">WAITING · phone sensors</span></div>
+    <div class="note hide" id="dNote"></div>
+    <div class="ref">Indication only, about ±1°. It never warns and doesn't say what's safe: walk it or use a spotter when it matters.</div>
+  </div>
+  <div class="card"><div class="row"><span class="cap">Most this drive</span><button class="iconbtn" id="dReset">Reset</button></div>
+    <div class="dmax" id="dMax">Nothing yet</div>
+    <div class="small" style="margin-top:4px">Only readings held steady for a second count, not bumps.</div></div>
+  <p class="small" style="padding:0 4px">Uses the phone's motion sensors and GPS speed, which takes the lean you feel in a bend back out. Set camp level first: that's how it knows how the phone sits. Nothing is saved or sent.</p>
 </div>
 
 <!-- Settings -->
@@ -305,7 +339,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
   </div>
 
   <div class="card">
-    <div class="field"><label>Call it level within</label><div class="seg" id="tolSeg"></div></div><!--CAR3D--><div class="field hide" id="tiltField" style="margin-top:12px"><label>Car picture tilt</label><div class="seg" id="tiltSeg"></div><div class="small" style="margin-top:6px">How far the car on the level screen leans for each degree. Only the picture: the numbers and lifts stay the same.</div></div><!--END-CAR3D-->
+    <div class="field"><label>Call it level within</label><div class="seg" id="tolSeg"></div></div>
+    <div class="field" style="margin-top:12px"><label>How you sleep</label><div class="seg" id="sleepSeg"></div><div class="small" style="margin-top:6px">For when your levellers can't get it all out: it suggests which way to park so what's left runs head to toe, and you sleep head uphill.</div></div><!--CAR3D--><div class="field hide" id="tiltField" style="margin-top:12px"><label>Car picture tilt</label><div class="seg" id="tiltSeg"></div><div class="small" style="margin-top:6px">How far the car on the level screen leans for each degree. Only the picture: the numbers and lifts stay the same.</div></div><!--END-CAR3D-->
   </div>
 
   <div class="card">
@@ -570,6 +605,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
   var KEY = APP.key, KEY_V1 = APP.oldKey;
   var DEF = {
     mount: 'auto', frontEdge: 'auto', tol: 0.3,
+    sleep: APP.id === 'prado' ? 'along' : '',   /* 'along' or 'across' the car, '' = not set (24 Dec 2026) */
     wheelbase: 0, trackF: 0, trackR: 0, trackMeasured: false,   /* 0 = not set: the setup sheet asks */
     levs: [],
     camp: APP.camp, campHost: '192.168.4.1',   /* Camping node in this car (19 Dec 2026) */   /* every leveller carried (19 Dec 2026); was lev, one set only */
@@ -622,6 +658,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     /* One leveller set (lev) becomes the list of what you carry (levs). */
     if (!Array.isArray(p.levs) && p.lev && p.lev.kind && p.lev.kind !== 'none') out.levs = [p.lev];
     out.levs = (Array.isArray(out.levs) ? out.levs : []).slice(0, 12).map(fixLev);
+    if (out.sleep !== 'along' && out.sleep !== 'across') out.sleep = '';
     out.camp = APP.camp && !!out.camp;   /* Car Level has no Camp screen */
     out.campHost = /^[A-Za-z0-9.-]{1,64}(:\d{1,5})?$/.test(out.campHost || '') ? out.campHost : DEF.campHost;
     out.id = p.id || newId();
@@ -741,6 +778,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
   var needCal = false;
   function onSample(t, acc, rot) {
     lastEvent = t; lastAcc = acc;
+    driveSample(t, acc, rot);
     var g = Math.sqrt(acc[0] * acc[0] + acc[1] * acc[1] + acc[2] * acc[2]) / 9.80665;
     var rate = rot ? Math.sqrt(rot[0] * rot[0] + rot[1] * rot[1] + rot[2] * rot[2]) : 0;
     if (rate > MOVE_DPS || Math.abs(g - 1) > MOVE_G) lastMove = t;
@@ -822,7 +860,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     if (/[?&]sim=/.test(location.search) && needsCarSim()) { S.wheelbase = 2675; S.trackF = 1505; S.trackR = 1510; }
     var m = /[?&]sim=(-?[\d.]+),(-?[\d.]+)/.exec(location.search);
     if (m) sim = { p: parseFloat(m[1]), r: parseFloat(m[2]), moving: /[?&]moving/.test(location.search) };
-    if (sim && /[?&]cal/.test(location.search)) { S.cal = { valid: true, offPitch: 0, offRoll: 0, at: Date.now() }; }
+    if (sim && /[?&]cal/.test(location.search)) { S.cal = { valid: true, offPitch: 0, offRoll: 0, up: [0, 0, 1], edge: 'top', at: Date.now() }; }   /* the sample phone lies flat, top to the front */
     if (sim && /[?&]profiles/.test(location.search)) { R.profiles.push(fixProfile({ name: 'Trailer' })); R.profiles.push(fixProfile({ name: 'Forester', wheelbase: 2525 })); }
   })();
   function simTick() {
@@ -842,8 +880,11 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     $('startCard').classList.add('hide');
     $('instCard').classList.add('hide');
     $('main').classList.remove('hide');
+    $('modeSeg').classList.remove('hide');
     if (sim) {
-      $('sampleTag').classList.remove('hide');
+      $('sampleTag').classList.remove('hide'); $('dSample').classList.remove('hide');
+      var sp = /[?&]speed=([\d.]+)/.exec(location.search);
+      if (sp) { gps.speed = parseFloat(sp[1]) / 3.6; setInterval(function () { gps.at = performance.now(); }, 500); }
       lastMove = performance.now() - (sim.moving ? 0 : 10000);
       for (var i = 0; i < 150; i++) { simTick(); }
       lastMove = sim.moving ? performance.now() : performance.now() - 10000;
@@ -855,6 +896,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     wake();
     render();/*CAR3D*/
     loadCar3d();/*END-CAR3D*/
+    if (sim && /[?&]drive/.test(location.search)) setMode('drive');
     setInterval(render, 250);
   }
   $('startBtn').onclick = function () {
@@ -905,10 +947,11 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
   }
 
   function render() {
+    if (mode === 'drive') return renderDrive();
     var now = performance.now();
     var rd = held ? held.rd : reading(now);
     var calOk = S.cal.valid;
-    var note = '', noteOn = false;/*CAR3D*/ var c3 = { kind: 'none' };/*END-CAR3D*/
+    var note = '', noteOn = false, park = null;/*CAR3D*/ var c3 = { kind: 'none' };/*END-CAR3D*/
     $('readCard').classList.toggle('muted', rd.kind === 'settling');
     $('planCard').classList.toggle('muted', rd.kind === 'settling');
 
@@ -968,10 +1011,11 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
       var v = $('verdict');
       v.className = 'verdict';
       var levName = usedNames.join(' + ');
+      if (!settling && calOk && !isLevel) park = L.parkTurn(P.c.pitch, P.c.roll, S.wheelbase, S.trackF, S.trackR, S.levs, { sleep: S.sleep });
       if (settling) v.textContent = 'Hold still';
       else if (isLevel) { v.className = 'verdict big'; v.textContent = 'LEVEL'; }
-      else if (steep) v.textContent = 'Too steep to level here. Try another spot.';
-      else if (tooMuch) v.textContent = 'More than your levellers can lift. Try another spot, or point the nose uphill.';
+      else if (steep) v.textContent = park ? 'Too steep to level here.' : 'Too steep to level here. Try another spot.';
+      else if (tooMuch) v.textContent = park && park.kind === 'fits' ? 'More than your levellers can lift this way round.' : park ? 'More than your levellers can lift here.' : 'More than your levellers can lift. Try another spot.';
       else if (shortOf) v.textContent = 'Not enough levellers to go round. Try another spot.';
       else if (toRaise === 0) v.textContent = 'Nothing to raise';
       else v.textContent = 'Raise ' + toRaise + ' wheel' + (toRaise === 1 ? '' : 's') + (levName ? ' · using ' + levName : '');
@@ -986,6 +1030,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     }
     $('note').textContent = note;
     $('note').classList.toggle('hide', !noteOn);
+    showPark(park);
     $('ref').textContent = (R.profiles.length > 1 ? S.name + ' · ' : '') + (S.cal.valid ? 'Level = camp level · set ' + dayName(S.cal.at) : 'Level = the phone’s own flat') +
       (needsCar(S) ? ' · car figures not set' : ' · track ' + (S.trackMeasured ? 'measured' : 'from the spec sheet'));
 
@@ -995,6 +1040,134 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     $('heldBox').classList.toggle('hide', !held);
     if (held) $('heldBox').textContent = 'Held at ' + hhmm(held.at) + '. Take the phone to the wheels. Put it back in its spot and tap Back to live to check again.';/*CAR3D*/
     if (car3d) car3d.update(c3);/*END-CAR3D*/
+  }
+
+  /* Which way to park (24 Dec 2026): level-core.js parkTurn. Shown under the verdict when a turn helps. */
+  function showPark(pk) {
+    $('park').classList.toggle('hide', !pk);
+    if (!pk) return;
+    var go = L.turnWords(pk.turn), t = pk.then, n = pk.now;
+    var on = function (x) { return 'about ' + x.max + ' mm on ' + x.wheels + ' wheel' + (x.wheels === 1 ? '' : 's'); };
+    if (pk.kind === 'headup') {
+      var across = pk.sleep === 'across';
+      var up = across ? (pk.leftUp ? 'left' : 'right') : (pk.noseUp ? 'front' : 'back');
+      $('parkGo').textContent = pk.turn === 0 ? 'Keep it pointing this way' : go.charAt(0).toUpperCase() + go.slice(1);
+      $('parkWhy').textContent = 'Your levellers can\u2019t get it all out here. ' + (pk.turn === 0 ? 'This way' : 'Turned like that') + ', what\u2019s left runs ' +
+        (across ? 'side to side' : 'nose to tail') + ', so level the other way as normal and sleep with your heads at the ' + up + (across ? ' side' : '') + ', uphill.';
+      return;
+    }
+    var alt = pk.turn > 0 ? pk.turn - 180 : pk.turn + 180;   /* facing the other way: the same lifts */
+    $('parkGo').textContent = go.charAt(0).toUpperCase() + go.slice(1) + (pk.turn === 0 || Math.abs(pk.turn) === 180 ? '' : ', or ' + Math.abs(alt) + '\u00b0 ' + (alt > 0 ? 'right' : 'left'));
+    $('parkWhy').textContent = 'Then it\u2019s ' + on(t) + (pk.kind === 'fits' ? ', which your levellers can do. Now it\u2019s ' + on(n) + '.' : ', instead of ' + on(n) + ' now.');
+  }
+
+  /* ---- Drive (24 Dec 2026): tilt while driving. Indication only, never a warning (DECISIONS section 25). ----
+     level-core.js driveStep fuses the gyro and accelerometer; GPS speed takes the bend out. Needs camp level,
+     which is how the page knows which way the phone sits in the car. */
+  var mode = 'level', dst = L.driveNew(), gps = { speed: null, at: 0, last: null }, gpsWatch = null, gpsErr = '';
+  var dHist = [], dMax = null;
+  var gyroSign = (function () { try { var v = parseInt(localStorage.getItem(APP.id + '.gyro'), 10); return v === -1 ? -1 : 1; } catch (e) { return 1; } })();
+  dst.gyroSign = gyroSign;
+  function carAxes() {
+    if (!(S.cal.valid && S.cal.up)) return null;
+    var up = S.cal.up, e = L.FRONT_EDGES[S.cal.edge || edgeFor(up)].v, k = L.dot(e, up);
+    var f = L.unit([e[0] - k * up[0], e[1] - k * up[1], e[2] - k * up[2]]);
+    return f ? { f: f, left: L.cross(up, f), up: up } : null;
+  }
+  var axes = null, gyroVote = 0, prevOri = null;
+  function driveSample(t, acc, rot) {
+    if (mode !== 'drive' || !accSign) return;
+    if (!axes) axes = carAxes();
+    if (!axes) return;
+    var w = rot ? [rot[1], rot[2], rot[0]] : null;   /* rotationRate alpha (z), beta (x), gamma (y) to phone x, y, z */
+    var fresh = gps.speed !== null && performance.now() - gps.at < 3000;
+    L.driveStep(dst, { t: t, acc: [acc[0] * accSign, acc[1] * accSign, acc[2] * accSign], rot: w, speed: fresh ? gps.speed : null, left: axes.left });
+    learnGyro(w);
+  }
+  /* The spec says rotationRate follows the right-hand rule; check it on this phone against the orientation angles,
+     which mean the same on every phone, and keep the answer (like accSign). */
+  function learnGyro(w) {
+    if (!w || !oriUp) { prevOri = oriUp; return; }
+    if (prevOri && Math.sqrt(L.dot(w, w)) > 15) {
+      var pred = L.cross(oriUp, w), d = [oriUp[0] - prevOri[0], oriUp[1] - prevOri[1], oriUp[2] - prevOri[2]];
+      gyroVote += L.dot(pred, d) > 0 ? 1 : -1;
+      if (Math.abs(gyroVote) > 40) {
+        var sg = gyroVote > 0 ? 1 : -1; gyroVote = 0;
+        if (sg !== dst.gyroSign) { dst.gyroSign = sg; try { localStorage.setItem(APP.id + '.gyro', String(sg)); } catch (x) { /* ignore */ } }
+      }
+    }
+    prevOri = oriUp;
+  }
+  function gpsStart() {
+    if (gpsWatch !== null || sim) return;
+    if (!navigator.geolocation) { gpsErr = 'This browser can\u2019t read the GPS.'; return; }
+    gpsWatch = navigator.geolocation.watchPosition(function (p) {
+      var c = p.coords, now = performance.now(), sp = c.speed;
+      if ((sp === null || isNaN(sp)) && gps.last && now - gps.last.at < 5000) {
+        var R0 = 6371000, D0 = Math.PI / 180, la = (c.latitude + gps.last.lat) / 2 * D0;
+        var dx = (c.longitude - gps.last.lon) * D0 * Math.cos(la) * R0, dy = (c.latitude - gps.last.lat) * D0 * R0;
+        sp = Math.sqrt(dx * dx + dy * dy) / ((now - gps.last.at) / 1000);
+      }
+      gps.last = { lat: c.latitude, lon: c.longitude, at: now };
+      if (sp !== null && !isNaN(sp)) { gps.speed = Math.max(0, sp); gps.at = now; }
+      gpsErr = '';
+    }, function (err) {
+      gpsErr = err.code === 1 ? 'Location is off for this page, so bends aren\u2019t taken out: the side slope can read high while turning.' : 'No GPS fix yet.';
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  }
+  function gpsStop() { if (gpsWatch !== null) navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
+  function setMode(m) {
+    mode = m;
+    [].forEach.call($('modeSeg').children, function (b) { b.className = b.getAttribute('data-m') === m ? 'on' : ''; });
+    $('main').classList.toggle('hide', m !== 'level');
+    $('drive').classList.toggle('hide', m !== 'drive');
+    document.querySelector('.top h1').textContent = m === 'drive' ? 'DRIVE' : 'LEVEL';
+    if (m === 'drive') { axes = carAxes(); dst = L.driveNew(); dst.gyroSign = gyroSign; gpsStart(); }
+    else gpsStop();
+    render();
+  }
+  [].forEach.call($('modeSeg').children, function (b) { b.onclick = function () { setMode(b.getAttribute('data-m')); }; });
+  $('dReset').onclick = function () { dMax = null; dHist = []; renderDrive(); };
+  function degTxt(v) { return String(Math.round(Math.abs(v))); }
+  function renderDrive() {
+    var now = performance.now(), ring = 'hollow', state = '', note = '';
+    var ok = false, side = 0, climb = 0;
+    if (!started || !lastEvent || now - lastEvent > QUIET_MS) { state = 'UNAVAILABLE · no motion readings'; ring = 'warn'; }
+    else if (!(S.cal.valid && S.cal.up)) { state = 'SET UP · set camp level first'; note = 'Park where you call level, then Settings > Set camp level here. That tells the page how the phone sits in the car.'; }
+    else if (!accSign) { state = 'SET UP · move the phone a little'; }
+    else if (!dst.e) { state = 'STARTING'; }
+    else {
+      var b = L.bodyAny(dst.e, S.cal.up, S.cal.edge || edgeFor(S.cal.up));
+      if (!b) { state = 'UNAVAILABLE · the phone has moved in its spot'; ring = 'warn'; note = 'Put it back the way it was, or set camp level again.'; }
+      else {
+        var a = L.angles(b), c = L.correct(S.cal, a.pitch, a.roll);
+        ok = true; side = c.roll; climb = c.pitch;
+        var fresh = gps.speed !== null && now - gps.at < 3000;
+        if (dst.rough) state = 'ROUGH · turning, braking or bumps';
+        else { ring = 'solid'; state = 'LIVE · phone' + (fresh ? ' · GPS' : ' · no GPS speed'); }
+        if (!fresh && !sim) note = gpsErr || 'Waiting for GPS speed. Until then bends aren\u2019t taken out, so the side slope can read high while turning.';
+        /* most this drive: only from readings held steady for a second (4 renders a second) */
+        dHist.push(dst.rough ? null : { s: side, c: climb });
+        if (dHist.length > 4) dHist.shift();
+        if (dHist.length === 4 && dHist.every(function (x) { return x; })) {
+          var ms = dHist.reduce(function (m, x) { return Math.abs(x.s) < Math.abs(m.s) ? x : m; }, dHist[0]).s;
+          var mc = dHist.reduce(function (m, x) { return Math.abs(x.c) < Math.abs(m.c) ? x : m; }, dHist[0]).c;
+          dMax = dMax || { side: 0, sideW: '', up: 0, down: 0 };
+          if (Math.abs(ms) > dMax.side && (ms > 0) === (dHist[3].s > 0)) { dMax.side = Math.abs(ms); dMax.sideW = L.sideWords(ms); }
+          if (mc < 0 && -mc > dMax.up) dMax.up = -mc;
+          if (mc > 0 && mc > dMax.down) dMax.down = mc;
+        }
+      }
+    }
+    if (!ok) dHist = [];
+    $('dCard').classList.toggle('muted', ok && dst.rough);
+    $('dSide').textContent = ok ? degTxt(side) : '--'; $('dSideW').innerHTML = ok ? L.sideWords(side) : '&nbsp;';
+    $('dClimb').textContent = ok ? degTxt(climb) : '--'; $('dClimbW').innerHTML = ok ? L.climbWords(climb) : '&nbsp;';
+    $('dRing').className = 'ring' + (ring === 'hollow' ? ' hollow' : ring === 'warn' ? ' warn' : '');
+    $('dState').textContent = state;
+    $('dNote').textContent = note; $('dNote').classList.toggle('hide', !note);
+    $('dMax').textContent = !dMax ? 'Nothing yet' : 'Side slope ' + degTxt(dMax.side) + '°' + (dMax.side >= 0.5 ? ', ' + dMax.sideW : '') +
+      ' · climbing ' + degTxt(dMax.up) + '° · descending ' + degTxt(dMax.down) + '°';
   }
 
   function setState(kind, text) {
@@ -1064,7 +1237,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     $('calProf').textContent = S.name;
     storeLine();
     profRow();
-    seg('tolSeg', [[0.2, '0.2°'], [0.3, '0.3°'], [0.5, '0.5°']], S.tol, function (v) { S.tol = v; });/*CAR3D*/
+    seg('tolSeg', [[0.2, '0.2°'], [0.3, '0.3°'], [0.5, '0.5°']], S.tol, function (v) { S.tol = v; });
+    seg('sleepSeg', [['along', 'Along the car'], ['across', 'Across'], ['', 'Not set']], S.sleep, function (v) { S.sleep = v; });/*CAR3D*/
     if (car3d) seg('tiltSeg', [[1, 'True'], [2, '\u00D72'], [3, '\u00D73'], [4, '\u00D74'], [6, '\u00D76'], [8, '\u00D78']], readTilt(), function (v) { writeTilt(v); car3d.setExag(v); });/*END-CAR3D*/
     fillLevs();
     seg('trackSeg', [[false, 'Spec sheet'], [true, 'Measured']], S.trackMeasured, function (v) { S.trackMeasured = v; });
@@ -1289,7 +1463,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
      Camp levels never travel. Bringing in: a profile with the same name gets the levellers, car figures and
      tolerance and keeps this phone's own position and camp level; a new name is added with no camp level. */
   var CODE_PREFIX = 'CAMPLEVEL1:';
-  var SHARE_KEYS = ['mount', 'frontEdge', 'tol', 'wheelbase', 'trackF', 'trackR', 'trackMeasured', 'levs', 'camp', 'campHost'];
+  var SHARE_KEYS = ['mount', 'frontEdge', 'tol', 'sleep', 'wheelbase', 'trackF', 'trackR', 'trackMeasured', 'levs', 'camp', 'campHost'];
   function shareMsg(t, bad) { var el = $('shareMsg'); el.textContent = t; el.className = 'storeline' + (bad ? ' bad' : ''); }
   function makeCode() {
     var out = { v: 1, profiles: R.profiles.map(function (p) {
@@ -1342,7 +1516,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     var firstNew = null;
     plan.forEach(function (x) {
       var f = fixProfile(Object.assign({}, x.p, { name: x.name }));
-      if (x.have) { ['tol', 'wheelbase', 'trackF', 'trackR', 'trackMeasured', 'levs', 'camp', 'campHost'].forEach(function (k) { x.have[k] = f[k]; }); }
+      if (x.have) { ['tol', 'sleep', 'wheelbase', 'trackF', 'trackR', 'trackMeasured', 'levs', 'camp', 'campHost'].forEach(function (k) { x.have[k] = f[k]; }); }
       else { f.id = newId(); f.cal = clone(DEF.cal); R.profiles.push(f); if (!firstNew) firstNew = f.id; }
     });
     var kept = R.profiles.filter(function (q) { return !blank(q); });
