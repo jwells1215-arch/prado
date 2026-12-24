@@ -186,7 +186,30 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
 .dread .deg{font-family:'Doto',monospace;font-weight:900;font-size:34px;color:var(--text);align-self:flex-start;margin-top:6px}
 .dwords{font-size:19px;color:var(--muted);margin:2px 0 4px}
 .dmax{font-size:15px;line-height:1.5;margin-top:6px}
-.tyhead{display:flex;justify-content:space-between;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:10px;padding:0 12px}
+.tyhead{display:flex;justify-content:space-between;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:10px;padding:0 12px}/*TOOLS*/
+/* Camp tools (25 Dec 2026, Prado only): sun and shade, solar panel, slope sight, way back, ride and the drive log */
+.toolrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.toolrow button{min-height:44px;border-radius:22px;border:1.5px solid var(--border);background:var(--btn);color:var(--text);font:600 14.5px 'Space Grotesk',sans-serif;padding:0 4px}
+.toolrow button:active{background:var(--pressed)}
+.tbig{font:900 56px/1 'Doto',monospace;margin:10px 0 4px;color:var(--text)}
+.tline{font-size:15.5px;line-height:1.45;color:var(--text);margin-top:6px}
+.trows{margin-top:4px}
+.trow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--border);font-size:15px;line-height:1.35;color:var(--muted)}
+.trow:first-child{border-top:0}
+.trow b{font-weight:600;color:var(--text);text-align:right}
+.trow.hl span{color:var(--text);font-weight:600}
+.arrowbox{width:200px;height:200px;margin:10px auto 4px;border-radius:50%;border:2px solid var(--border);position:relative;color:var(--text)}
+.arrowbox svg{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);transition:transform .2s linear}
+.sightwrap{position:relative;border-radius:14px;overflow:hidden;background:#000;height:46vh;margin-bottom:10px}
+.sightwrap video{width:100%;height:100%;object-fit:cover;display:block}
+.sightwrap .hair{position:absolute;left:0;right:0;top:50%;border-top:2px solid rgba(238,232,218,.95);box-shadow:0 0 3px #000}
+.sightwrap .dot{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid rgba(238,232,218,.95);border-radius:50%;box-shadow:0 0 3px #000}
+.logcard .trow{font-size:14.5px}
+.logtyres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.logtyres small{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.lognote{margin-top:8px}
+#sunPick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+/*END-TOOLS*/
 </style>
 </head>
 <body>
@@ -201,7 +224,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
 
 <div class="seg profrow hide" id="profRow"></div>
 <!-- Level or Drive (24 Dec 2026): Drive is its own view, so levelling stays parked only -->
-<div class="seg modeseg hide" id="modeSeg"><button data-m="level" class="on">Level</button><button data-m="drive">Drive</button></div>
+<div class="seg modeseg hide" id="modeSeg"><button data-m="level" class="on">Level</button><button data-m="drive">Drive</button></div><!--TOOLS-->
+<div class="toolrow" id="toolRow"><button id="sunBtn">Sun</button><button id="solBtn">Solar</button><button id="sightBtn">Slope</button><button id="backBtn">Way back</button></div><!--END-TOOLS-->
 
 <!-- Start: iPhone only lets a page read the motion sensors after a tap -->
 <!-- Install guide (20 Dec 2026): only in a browser tab, never in the installed app -->
@@ -267,7 +291,10 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
   </div>
   <div class="card"><div class="row"><span class="cap">Most this drive</span><button class="iconbtn" id="dReset">Reset</button></div>
     <div class="dmax" id="dMax">Nothing yet</div>
-    <div class="small" style="margin-top:4px">Only readings held steady for a second count, not bumps.</div></div>
+    <div class="small" style="margin-top:4px">Only readings held steady for a second count, not bumps.</div></div><!--TOOLS-->
+  <div class="card" id="rideCard"><div class="row"><span class="cap">Ride</span><button class="iconbtn" id="logBtn">Drive log</button></div>
+    <div class="dmax" id="rideNow">Nothing yet</div>
+    <div class="small" style="margin-top:4px">Up-and-down movement at the phone, a stretch a kilometre (a minute with no GPS). A guide for comparing your own drives: keep the phone in the same spot.</div></div><!--END-TOOLS-->
   <p class="small" style="padding:0 4px">Uses the phone's motion sensors and GPS speed, which takes the lean you feel in a bend back out. Set camp level first: that's how it knows how the phone sits. Nothing is saved or sent.</p>
 </div>
 
@@ -452,7 +479,81 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
       <li>UHF 5 and 35 are emergency channels, but no official service listens. Call 000 first.</li>
     </ul></div>
   <p class="small" style="padding:0 4px">GPS works with no phone signal. Your position and saved spots stay on this phone and are only sent when you tap Send it or Text it.</p>
-</div><!--END-SOS-->
+</div><!--END-SOS--><!--TOOLS-->
+
+<!-- Sun and shade (Prado only): sun times here, which side of the car the sun is on, and which way round gives the awning afternoon shade -->
+<div class="sheet" id="sunSheet">
+  <div class="top"><h2 style="flex:1;margin:0">Sun and shade</h2><button class="iconbtn" id="sunDone">Done</button></div>
+  <div class="card"><div class="row"><span class="cap" id="sunWhere">Finding where you are</span><span class="small" id="sunAge"></span></div>
+    <div class="trows" id="sunTimes"></div>
+    <p class="note hide" id="sunErr"></p>
+    <button class="btn primary hide" id="sunGo" style="margin:12px 0 0">Find my position</button></div>
+  <div class="card"><div class="cap">Sun now</div><div class="tline" id="sunNow">--</div></div>
+  <div class="card"><div class="cap">Which way the car faces</div><div class="tline" id="sunCar">Not set yet</div>
+    <div class="seg" style="margin-top:10px"><button id="sunCmp">Use the compass</button></div>
+    <div class="seg" id="sunPick" style="margin-top:8px"></div>
+    <p class="small" style="margin-top:8px">Easiest: have Drive on for the last bit of the drive in, and it keeps the way you were heading from the GPS. Or stand a few steps in front of the car, away from it, hold the phone flat with its top pointing the way the car faces, and tap Use the compass. Or tap the nearest direction.</p></div>
+  <div class="card"><div class="cap" id="sunSidesCap">Sun on each side</div><div class="trows" id="sunSides"></div></div>
+  <div class="card"><div class="cap">Afternoon shade on the awning side</div>
+    <div class="field"><label>Awning on</label><div class="seg" id="awnSeg"></div></div>
+    <div class="tline" id="sunShade"></div></div>
+  <p class="small" style="padding:0 4px">Sun times are worked out the same way as on the dash. Shade means the car's own body only: trees, hills and cloud aren't counted. Your position stays on this phone.</p>
+</div>
+
+<!-- Solar panel (Prado only): where to point a portable panel, and how far off it is with the phone lying on it -->
+<div class="sheet" id="solSheet">
+  <div class="top"><h2 style="flex:1;margin:0">Solar panel</h2><button class="iconbtn" id="solDone">Done</button></div>
+  <div class="card"><div class="field" style="margin-top:0"><label>Aim for</label><div class="seg" id="solFor"></div></div>
+    <div class="tline" id="solTarget">--</div><p class="note hide" id="solErr"></p></div>
+  <div class="card"><div class="cap">Your panel</div>
+    <p class="small" style="margin-top:6px;font-size:14px">Lay the phone flat on the panel's face, screen up, with its top edge toward the top of the panel.</p>
+    <div class="row"><span class="tbig" id="solPct">--</span><span class="small" id="solPctW"></span></div>
+    <div class="tline" id="solDo"></div>
+    <div class="tline" id="solNow" style="color:var(--muted);font-size:14.5px"></div>
+    <div class="small" id="solCmp" style="margin-top:6px"></div></div>
+  <p class="small" style="padding:0 4px">Direct sun only: cloud and haze cut it whichever way it points. Keep the phone away from the car and other steel, which pull the compass.</p>
+</div>
+
+<!-- Sight a slope (Prado only): the camera's angle above or below level. Indication only, never a warning. -->
+<div class="sheet" id="sightSheet">
+  <div class="top"><h2 style="flex:1;margin:0">Sight a slope</h2><button class="iconbtn" id="sightDone">Done</button></div>
+  <div class="sightwrap" id="sightWrap"><video id="sightVid" playsinline muted autoplay></video><div class="hair"></div><div class="dot"></div></div>
+  <p class="note hide" id="sightNoCam">No camera here: hold the phone up as if taking a photo and sight along its back.</p>
+  <div class="card"><div class="dread"><span class="num" id="sightNum">--</span><span class="deg">°</span></div>
+    <div class="dwords" id="sightWords">&nbsp;</div>
+    <div class="state"><span class="ring hollow" id="sightRing"></span><span id="sightState">Starting</span></div>
+    <button class="btn primary" id="sightHold" style="margin:12px 0 0">Hold</button></div>
+  <div class="card"><div class="cap">How to</div><ol class="instlist">
+    <li>Stand at the bottom or the top of the slope.</li>
+    <li>Put the cross on something at your own eye height at the other end: a mate's eyes, or a mark on a stick. Then the line runs the same as the ground.</li>
+    <li>Tap Hold, then read it.</li></ol></div>
+  <p class="small" style="padding:0 4px">Indication only, about ±1°. It doesn't say what's safe: walk it or use a spotter when it matters.</p>
+</div>
+
+<!-- Way back (Prado only): an arrow and distance to a saved spot. Spots are the same list as the SOS screen's. -->
+<div class="sheet" id="backSheet">
+  <div class="top"><h2 style="flex:1;margin:0">Way back</h2><button class="iconbtn" id="backDone">Done</button></div>
+  <div class="card"><div class="row"><span class="cap" id="backTo">No spot saved yet</span><span class="small" id="backAge"></span></div>
+    <div class="arrowbox hide" id="backArrowBox"><svg viewBox="0 0 100 100" id="backArrow" aria-hidden="true"><path d="M50 4 L78 54 L57 47 L57 96 L43 96 L43 47 L22 54 Z" fill="currentColor"/></svg></div>
+    <div class="tbig" id="backDist" style="text-align:center">--</div>
+    <div class="tline" id="backDir" style="text-align:center"></div>
+    <p class="note hide" id="backErr"></p>
+    <button class="btn primary hide" id="backGo" style="margin:12px 0 0">Find my position</button>
+    <button class="btn" id="backSave" style="margin:10px 0 0" disabled>Save this spot</button>
+    <div class="storeline" id="backMsg"></div></div>
+  <div class="card"><div class="cap">Go to</div><div class="seg col plist" id="backSpots" style="margin-top:8px"></div></div>
+  <p class="small" style="padding:0 4px">A straight line, not the track. The arrow uses the phone's compass: hold it flat in front of you, away from the car. With no compass it uses the way you're walking (GPS). Spots are the same as on the SOS screen and stay on this phone.</p>
+</div>
+
+<!-- Drive log (Prado only): drives from the Drive screen, kept on this phone, sent to the Garage as a file -->
+<div class="sheet" id="logSheet">
+  <div class="top"><h2 style="flex:1;margin:0">Drive log</h2><button class="iconbtn" id="logDone">Done</button></div>
+  <div class="card"><div class="cap">Send to the Garage</div>
+    <p style="margin-top:8px">Makes a file of these drives to bring into the Garage on the Mac: Data &gt; History &gt; Trip log &gt; From the phone. It has where each stretch started, so send it to yourself only (AirDrop, or save it to Files).</p>
+    <button class="btn primary" id="logSend" style="margin:0">Send to the Garage</button><div class="storeline" id="logMsg"></div></div>
+  <div id="logList"></div>
+  <p class="small" style="padding:0 4px">Kept on this phone: the last 40 drives. A drive is one stretch of Drive being open; reopening within 30 minutes carries on the same drive. Side slope and climb are an indication only, about ±1°.</p>
+</div><!--END-TOOLS-->
 
 <!-- First run, or a new profile with no car figures -->
 <div class="sheet" id="carSheet">
@@ -588,7 +689,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
 <script src="qrcode.js"></script>
 <script src="checklists.js"></script>
 <script src="tyres.js"></script>
-<script src="level-core.js"></script>
+<script src="level-core.js"></script><!--TOOLS-->
+<script src="tools-core.js"></script><!--END-TOOLS-->
 <script>
 (function () {
   'use strict';
@@ -597,7 +699,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
      from these same files, changing only this block, the names and the icons, so neither falls behind.
      Both live on jwells1215-arch.github.io, which means they share the browser's storage and cache list, so
      each keeps its own storage names. The values here are Car Level's, so the source runs as Car Level. */
-  /*APP-CONFIG*/var APP = {"id": "prado", "key": "prado.v1", "oldKey": "prado.v0", "idb": "prado", "sign": "prado.sign", "camp": true, "importFrom": "pradoLevel.v2", "car3d": true, "sos": true};/*END-APP-CONFIG*/
+  /*APP-CONFIG*/var APP = {"id": "prado", "key": "prado.v1", "oldKey": "prado.v0", "idb": "prado", "sign": "prado.sign", "camp": true, "importFrom": "pradoLevel.v2", "car3d": true, "sos": true, "tools": true};/*END-APP-CONFIG*/
   /* Settings live on this phone only. v2 (19 Dec 2026): profiles, each with its own camp level, mount, levellers
      and car figures. Saved to localStorage and mirrored to IndexedDB; every save is read back so a phone that is
      not keeping settings (Private Browsing) says so. On an iPhone the home-screen app and Safari keep separate
@@ -1082,7 +1184,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     var w = rot ? [rot[1], rot[2], rot[0]] : null;   /* rotationRate alpha (z), beta (x), gamma (y) to phone x, y, z */
     var fresh = gps.speed !== null && performance.now() - gps.at < 3000;
     L.driveStep(dst, { t: t, acc: [acc[0] * accSign, acc[1] * accSign, acc[2] * accSign], rot: w, speed: fresh ? gps.speed : null, left: axes.left });
-    learnGyro(w);
+    learnGyro(w);/*TOOLS*/
+    toolsRide(t, acc);/*END-TOOLS*/
   }
   /* The spec says rotationRate follows the right-hand rule; check it on this phone against the orientation angles,
      which mean the same on every phone, and keep the answer (like accSign). */
@@ -1108,7 +1211,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
         var dx = (c.longitude - gps.last.lon) * D0 * Math.cos(la) * R0, dy = (c.latitude - gps.last.lat) * D0 * R0;
         sp = Math.sqrt(dx * dx + dy * dy) / ((now - gps.last.at) / 1000);
       }
-      gps.last = { lat: c.latitude, lon: c.longitude, at: now };
+      gps.last = { lat: c.latitude, lon: c.longitude, at: now };/*TOOLS*/
+      toolsCourse(c);/*END-TOOLS*/
       if (sp !== null && !isNaN(sp)) { gps.speed = Math.max(0, sp); gps.at = now; }
       gpsErr = '';
     }, function (err) {
@@ -1123,7 +1227,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     $('drive').classList.toggle('hide', m !== 'drive');
     document.querySelector('.top h1').textContent = m === 'drive' ? 'DRIVE' : 'LEVEL';
     if (m === 'drive') { axes = carAxes(); dst = L.driveNew(); dst.gyroSign = gyroSign; gpsStart(); }
-    else gpsStop();
+    else gpsStop();/*TOOLS*/
+    toolsDriveMode(m);/*END-TOOLS*/
     render();
   }
   [].forEach.call($('modeSeg').children, function (b) { b.onclick = function () { setMode(b.getAttribute('data-m')); }; });
@@ -1167,7 +1272,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     $('dState').textContent = state;
     $('dNote').textContent = note; $('dNote').classList.toggle('hide', !note);
     $('dMax').textContent = !dMax ? 'Nothing yet' : 'Side slope ' + degTxt(dMax.side) + '°' + (dMax.side >= 0.5 ? ', ' + dMax.sideW : '') +
-      ' · climbing ' + degTxt(dMax.up) + '° · descending ' + degTxt(dMax.down) + '°';
+      ' · climbing ' + degTxt(dMax.up) + '° · descending ' + degTxt(dMax.down) + '°';/*TOOLS*/
+    toolsDriveMax(); rideRender();/*END-TOOLS*/
   }
 
   function setState(kind, text) {
@@ -1828,7 +1934,520 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     sosD.spots = sosD.spots.slice(0, 12); sosStore(); sosRender();
     $('sosMsg').textContent = 'Saved "' + n + '" (accurate to about ' + Math.round(sosFix.acc) + ' m).';
   };
-/*END-SOS*/
+/*END-SOS*//*TOOLS*/
+
+  /* ---- Camp tools (25 Dec 2026, Prado only; DECISIONS section 26). Maths in tools-core.js. ----
+     Sun and shade, solar panel, slope sight, way back, and the ride log in Drive with Send to the Garage.
+     Everything stays on this phone under its own keys (not in the profiles or the share code); the GPS and
+     compass only run while their screen is open (or Drive, for the ride log). Directions are true north: phone
+     compasses read magnetic, so the World Magnetic Model's declination for the position is added. */
+  var T = window.ToolsCore;
+  var TOOLS_KEY = APP.id + '.tools', LOG_KEY = APP.id + '.drives';
+  var TD = (function () { try { var v = JSON.parse(localStorage.getItem(TOOLS_KEY) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })();
+  if (['left', 'right', 'back', ''].indexOf(TD.awning) < 0) TD.awning = 'left';
+  function tdStore() { try { localStorage.setItem(TOOLS_KEY, JSON.stringify(TD)); } catch (e) { /* full or private: fine */ } }
+  var LOG = (function () { try { var v = JSON.parse(localStorage.getItem(LOG_KEY) || 'null'); return v && Array.isArray(v.drives) ? v : { drives: [] }; } catch (e) { return { drives: [] }; } })();
+  var curDrive = null, rst = T.roughNew(), rideLast = null, logSavedAt = 0;
+  function logStore() {
+    LOG.drives = LOG.drives.filter(function (d) { return d === curDrive || d.segs.length || d.max; }).slice(0, 40);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(LOG)); } catch (e) { /* full or private: fine */ }
+  }
+  var SIDE_NAME = { front: 'Front', right: 'Driver side', back: 'Back', left: 'Passenger side' };
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function hmLeft(ms) { var m = Math.max(1, Math.round(ms / 60000)); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; }
+  function openSheet(id) { $(id).classList.add('open'); $(id).scrollTop = 0; }
+  function closeSheet(id) { $(id).classList.remove('open'); }
+  function locOff() {
+    return 'Location is off for this app. ' + (IOS ? 'iPhone: Settings > Privacy & Security > Location Services, turn it on for Safari Websites, then try again.'
+      : 'Chrome: tap the icon left of the address bar, Permissions, Location, Allow. Then try again.');
+  }
+
+  /* where: the newest fix any screen has had (this screen, SOS, or Drive's GPS) */
+  var here = null;
+  function bestKnown() {
+    var c = [here, sosD.last, TD.course].filter(function (x) { return x && isFinite(x.lat) && isFinite(x.lon); });
+    c.sort(function (a, b) { return b.at - a.at; });
+    return c[0] || null;
+  }
+  function keepFix(c) {
+    here = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, at: Date.now() };
+    if (!sosD.last || Date.now() - sosD.last.at > 15000 || c.accuracy < sosD.last.acc) { sosD.last = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, alt: c.altitude, at: Date.now() }; sosStore(); }
+  }
+  function getFix(cb) {
+    if (!navigator.geolocation) { cb('This browser can\u2019t read the GPS.'); return; }
+    navigator.geolocation.getCurrentPosition(function (p) { keepFix(p.coords); cb(''); },
+      function (e) { cb(e.code === 1 ? locOff() : 'No GPS fix yet. Get out from under cover and try again.'); },
+      { enableHighAccuracy: true, maximumAge: 120000, timeout: 30000 });
+  }
+  function declAt(pos) { return pos ? T.wmm(pos.lat, pos.lon, 0, T.decimalYear(Date.now())).decl : null; }
+
+  /* compass: Android sends deviceorientationabsolute (alpha from magnetic north). iPhone sends a relative alpha
+     plus webkitCompassHeading, which is good while the phone is held flat-ish, so the difference is kept and
+     applied to the relative angles at any hold. */
+  var cmp = { n: 0, R: null, at: 0, absAt: 0, off: null, acc: null, since: 0 };
+  function cmpAbs(e) { if (e.alpha === null || e.alpha === undefined || e.beta === null) return; cmp.absAt = cmp.at = performance.now(); cmp.R = T.rot(e.alpha, e.beta, e.gamma); cmp.acc = null; }
+  function cmpRel(e) {
+    if (!started && e.beta !== null) onOrientation(e);   /* learns which way up this phone reports, for the slope sight */
+    if (performance.now() - cmp.absAt < 1500 || e.alpha === null || e.beta === null) return;
+    if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) {
+      if (Math.abs(e.beta) < 50 && Math.abs(e.gamma) < 50) {
+        var off = T.wrap180(360 - e.webkitCompassHeading - e.alpha);
+        cmp.off = cmp.off === null ? off : cmp.off + T.wrap180(off - cmp.off) * 0.15;
+      }
+      if (cmp.off === null) return;
+      cmp.acc = e.webkitCompassAccuracy;
+      cmp.R = T.rot(e.alpha + cmp.off, e.beta, e.gamma); cmp.at = performance.now();
+    } else if (e.absolute === true) cmpAbs(e);
+  }
+  function cmpOn() {
+    if (cmp.n++ > 0) return;
+    cmp.since = performance.now();
+    window.addEventListener('deviceorientationabsolute', cmpAbs); window.addEventListener('deviceorientation', cmpRel);
+  }
+  function cmpOff() {
+    if (cmp.n === 0 || --cmp.n > 0) return;
+    window.removeEventListener('deviceorientationabsolute', cmpAbs); window.removeEventListener('deviceorientation', cmpRel);
+    cmp.R = null; cmp.off = null;
+  }
+  function cmpFresh() { return cmp.R && performance.now() - cmp.at < 1500; }
+  function cmpMissing() { return !cmpFresh() && performance.now() - cmp.since > 4000; }
+  /* iPhone: motion and orientation need an OK from a tap (Start asks too). */
+  function askSensors() {
+    if (started) return Promise.resolve(true);
+    var DO = window.DeviceOrientationEvent, DM = window.DeviceMotionEvent, ps = [];
+    if (DO && typeof DO.requestPermission === 'function') ps.push(DO.requestPermission().catch(function () { return 'denied'; }));
+    if (DM && typeof DM.requestPermission === 'function') ps.push(DM.requestPermission().catch(function () { return 'denied'; }));
+    return Promise.all(ps).then(function (r) { return r.every(function (x) { return x === 'granted'; }); });
+  }
+  function trueFacing() {
+    if (!cmpFresh()) return null;
+    var f = T.facing(cmp.R), dc = declAt(bestKnown());
+    return { h: T.wrap360(f.h + (dc || 0)), how: f.how, mag: dc === null };
+  }
+  function compassNote() {
+    var dc = declAt(bestKnown()), out = [];
+    if (typeof cmp.acc === 'number' && cmp.acc >= 0) out.push('Compass good to about \u00b1' + Math.round(cmp.acc) + '\u00b0' + (cmp.acc > 15 ? ': wave the phone in a figure of eight to settle it' : ''));
+    out.push(dc === null ? 'Magnetic north: no position yet to correct it' : 'Corrected ' + Math.abs(dc).toFixed(1) + '\u00b0 ' + (dc >= 0 ? 'east' : 'west') + ' for magnetic north');
+    return out.join(' \u00b7 ') + '.';
+  }
+
+  /* ---- Sun and shade ---- */
+  var sunT = null, sunErr = '', sunBusy = false;
+  function carFacing() {
+    var c = [TD.car, TD.course].filter(function (x) { return x && isFinite(x.h); });
+    c.sort(function (a, b) { return b.at - a.at; });
+    return c[0] || null;
+  }
+  function sunFind() {
+    sunBusy = true; sunErr = ''; sunRender();
+    getFix(function (err) { sunBusy = false; sunErr = err; sunRender(); });
+  }
+  function rowsHtml(box, rows) {
+    box.innerHTML = '';
+    rows.forEach(function (r) {
+      var d = document.createElement('div'); d.className = 'trow' + (r[2] ? ' hl' : '');
+      var a = document.createElement('span'); a.textContent = r[0];
+      var b = document.createElement('b'); b.textContent = r[1];
+      d.appendChild(a); d.appendChild(b); box.appendChild(d);
+    });
+  }
+  function ivText(list) { return list.length ? list.map(function (iv) { return hhmm(iv[0]) + ' to ' + hhmm(iv[1]); }).join(', ') : 'no sun'; }
+  function sunRender() {
+    var pos = bestKnown(), now = Date.now();
+    var fresh = here && now - here.at < 600000;
+    $('sunWhere').textContent = pos ? (fresh ? 'Here, from the GPS' : 'Last known position') : sunBusy ? 'Finding where you are' : 'No position yet';
+    $('sunWhere').className = 'cap' + (pos && !fresh ? ' campwarn' : '');
+    $('sunAge').textContent = pos && !fresh ? sosAgo(pos.at) : '';
+    $('sunErr').textContent = sunErr; $('sunErr').classList.toggle('hide', !sunErr);
+    $('sunGo').classList.toggle('hide', sunBusy || fresh);
+    $('sunGo').textContent = pos ? 'Update my position' : 'Find my position';
+    var car = carFacing();
+    $('sunCar').textContent = car ? 'Nose to the ' + T.pointWords(car.h) + ' (' + Math.round(car.h) + '\u00b0 true), ' +
+      (car.how === 'gps' ? 'the way you drove in' : car.how === 'compass' ? 'from the compass' : 'picked') + ', ' + sosAgo(car.at) +
+      (car.mag ? '. Magnetic: no position to correct it yet' : '') : 'Not set yet';
+    [].forEach.call($('sunPick').children, function (b) { b.classList.toggle('on', !!car && car.how === 'pick' && Math.round(car.h) === +b.getAttribute('data-h')); });
+    if (!pos) { rowsHtml($('sunTimes'), []); $('sunNow').textContent = '--'; rowsHtml($('sunSides'), []); $('sunShade').textContent = ''; return; }
+    var d = T.sunDay(pos.lat, pos.lon, now), tom = T.sunDay(pos.lat, pos.lon, now + 86400000);
+    var rows = [];
+    if (!d.rise || !d.set) rows.push(['Today', 'the sun doesn\u2019t rise and set here']);
+    else if (now < d.dusk) {
+      rows.push(['First light', hhmm(d.dawn)], ['Sunrise', hhmm(d.rise)], ['Sunset', hhmm(d.set)], ['Last light', hhmm(d.dusk)]);
+      if (now > d.rise && now < d.set) rows.push(['Sun up for', 'about ' + hmLeft(d.set - now)]);
+      else if (now >= d.set) rows.push(['Light left', 'about ' + hmLeft(d.dusk - now)]);
+    } else rows.push(['Tomorrow first light', hhmm(tom.dawn)], ['Tomorrow sunrise', hhmm(tom.rise)]);
+    rowsHtml($('sunTimes'), rows);
+    var sp = T.sunPos(now, pos.lat, pos.lon);
+    $('sunNow').textContent = sp.el > 0 ? Math.round(sp.el) + '\u00b0 up, to the ' + T.pointWords(sp.az) + ' (' + Math.round(sp.az) + '\u00b0 true)' +
+      (car ? ', on the ' + SIDE_NAME[T.sideOf(sp.az, car.h)].toLowerCase() : '') + '.' : 'Down. Sunrise ' + hhmm(now < d.rise ? d.rise : tom.rise) + '.';
+    if (!car || !d.rise) { rowsHtml($('sunSides'), [['Set which way the car faces', '']]); $('sunShade').textContent = car ? '' : 'Set which way the car faces first.'; return; }
+    var today = now < d.set, a = today ? Math.max(now, d.rise) : tom.rise, b = today ? d.set : tom.set;
+    $('sunSidesCap').textContent = today ? 'Sun on each side, rest of today' : 'Sun on each side, tomorrow';
+    var sides = T.sunSides(pos.lat, pos.lon, car.h, a, b);
+    rowsHtml($('sunSides'), ['front', 'left', 'back', 'right'].map(function (k) { return [SIDE_NAME[k], ivText(sides[k]), k === TD.awning]; }));
+    if (!TD.awning) { $('sunShade').textContent = 'No awning set.'; return; }
+    var day = today ? d : tom, from = Math.max(today ? now : 0, day.noon), to = day.set;
+    var best = T.shadeBest(pos.lat, pos.lon, TD.awning, from, to, car.h);
+    if (!best) { $('sunShade').textContent = 'No more sun today.'; return; }
+    var side = SIDE_NAME[TD.awning].toLowerCase(), span = (today && now > day.noon ? 'the rest of the afternoon (' : 'the afternoon (') + hmLeft(best.totalMin * 60000) + ')';
+    var txt = best.nowMin ? 'As the car faces now, the sun is on the ' + side + ' for about ' + hmLeft(best.nowMin * 60000) + ' of ' + span + '.' : 'As the car faces now, the ' + side + ' stays out of the sun for ' + span + '.';
+    if (best.nowMin - best.sunMin >= 30) {
+      var turn = T.wrap180(best.heading - car.h);
+      txt += ' For shade there, park nose to the ' + T.pointWords(best.heading) + ' (' + best.heading + '\u00b0, about ' + Math.abs(Math.round(turn / 15) * 15) + '\u00b0 ' + (turn > 0 ? 'right' : 'left') +
+        ' of now): ' + (best.sunMin ? 'sun there for about ' + hmLeft(best.sunMin * 60000) + '.' : 'no sun there.');
+    }
+    $('sunShade').textContent = txt + ' Check it with the level too.';
+  }
+  (function () {
+    var pick = $('sunPick');
+    ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].forEach(function (p, i) {
+      var b = document.createElement('button'); b.textContent = p; b.setAttribute('data-h', i * 45);
+      b.onclick = function () { TD.car = { h: i * 45, how: 'pick', at: Date.now() }; tdStore(); sunRender(); };
+      pick.appendChild(b);
+    });
+  })();
+  function fillAwning() {
+    var el = $('awnSeg'); el.innerHTML = '';
+    [['left', 'Passenger side'], ['right', 'Driver side'], ['back', 'Back'], ['', 'None']].forEach(function (it) {
+      var b = document.createElement('button'); b.textContent = it[1]; if (TD.awning === it[0]) b.className = 'on';
+      b.onclick = function () { TD.awning = it[0]; tdStore(); fillAwning(); sunRender(); };
+      el.appendChild(b);
+    });
+  }
+  $('sunBtn').onclick = function () {
+    openSheet('sunSheet'); fillAwning(); sunRender();
+    if (!here || Date.now() - here.at > 600000) sunFind();
+    clearInterval(sunT); sunT = setInterval(sunRender, 15000);
+  };
+  $('sunGo').onclick = sunFind;
+  $('sunDone').onclick = function () { clearInterval(sunT); sunT = null; closeSheet('sunSheet'); };
+  $('sunCmp').onclick = function () {
+    var btn = $('sunCmp');
+    askSensors().then(function (ok) {
+      if (!ok) { sunErr = 'Motion access was refused, so the compass can\u2019t be read. Pick the nearest direction instead.'; sunRender(); return; }
+      cmpOn(); btn.disabled = true; btn.textContent = 'Hold it flat, top to the front\u2026';
+      var vals = [], t0 = Date.now();
+      var iv = setInterval(function () {
+        var f = trueFacing();
+        if (f && f.how === 'top') vals.push(f.h);
+        if (vals.length < 15 && Date.now() - t0 < 8000) return;
+        clearInterval(iv); cmpOff(); btn.disabled = false; btn.textContent = 'Use the compass';
+        if (vals.length < 5) { sunErr = 'No compass reading. Hold the phone flat, or pick the nearest direction.'; sunRender(); return; }
+        var x = 0, y = 0; vals.forEach(function (h) { x += Math.sin(h * Math.PI / 180); y += Math.cos(h * Math.PI / 180); });
+        TD.car = { h: T.wrap360(Math.atan2(x, y) * 180 / Math.PI), how: 'compass', at: Date.now(), mag: declAt(bestKnown()) === null };
+        sunErr = ''; tdStore(); sunRender();
+      }, 200);
+    });
+  };
+
+  /* ---- Solar panel ---- */
+  var solFor = 'now', solT = null, solErr = '';
+  function fillSolFor() {
+    var el = $('solFor'); el.innerHTML = '';
+    [['now', 'The sun now'], ['2h', 'Next 2 hours'], ['day', 'Rest of the day']].forEach(function (it) {
+      var b = document.createElement('button'); b.textContent = it[1]; if (solFor === it[0]) b.className = 'on';
+      b.onclick = function () { solFor = it[0]; fillSolFor(); solRender(); };
+      el.appendChild(b);
+    });
+  }
+  function solTarget(pos, now) {
+    var sp = T.sunPos(now, pos.lat, pos.lon);
+    if (solFor === 'now') return sp.el > 3 ? { tilt: 90 - sp.el, az: sp.az, n: T.sunVec(sp.el, sp.az), sp: sp } : { none: true, sp: sp };
+    var d = T.sunDay(pos.lat, pos.lon, now), to = solFor === '2h' ? now + 7200000 : d.set || now;
+    var b = T.panelBest(pos.lat, pos.lon, now, to);
+    return b ? { tilt: b.tilt, az: b.az, n: b.n, sp: sp } : { none: true, sp: sp };
+  }
+  function solRender() {
+    var pos = bestKnown(), now = Date.now();
+    $('solErr').textContent = solErr; $('solErr').classList.toggle('hide', !solErr);
+    if (!pos) { $('solTarget').textContent = 'Finding where you are\u2026'; $('solPct').textContent = '--'; return; }
+    var tg = solTarget(pos, now);
+    $('solTarget').textContent = tg.none ? (tg.sp.el > 0 ? 'The sun is too low to be worth chasing now.' : 'The sun is down. ' + (solFor === 'now' ? '' : 'No more sun in that time.'))
+      : 'Face it to the ' + T.pointWords(tg.az) + ' (' + Math.round(tg.az) + '\u00b0 true), tilted ' + Math.round(Math.min(tg.tilt, 85)) + '\u00b0 from flat.' +
+        (solFor === 'now' ? ' The sun moves about 15\u00b0 an hour, so check it again in an hour or so.' : '');
+    if (!cmpFresh()) {
+      $('solPct').textContent = '--'; $('solPctW').textContent = '';
+      $('solDo').textContent = cmpMissing() ? 'No compass reading. On iPhone, check Motion & Orientation access; some phones have no compass the page can read.' : 'Waiting for the compass\u2026';
+      $('solNow').textContent = ''; $('solCmp').textContent = ''; return;
+    }
+    var pn = T.panelNow(cmp.R), dc = declAt(pos) || 0, az = pn.az === null ? null : T.wrap360(pn.az + dc);
+    var n = az === null ? [0, 0, 1] : T.panelNormal(pn.tilt, az);
+    var share = T.sunShare(n, tg.sp.el, tg.sp.az);
+    $('solPct').textContent = tg.sp.el > 0 ? Math.round(share * 100) + '%' : '--';
+    $('solPctW').textContent = tg.sp.el > 0 ? 'of the direct sun it could get now' : 'sun down';
+    $('solNow').textContent = 'Now: ' + (az === null ? 'lying flat' : 'facing ' + T.pointWords(az) + ' (' + Math.round(az) + '\u00b0), tilted ' + Math.round(pn.tilt) + '\u00b0') + '.';
+    if (tg.none) $('solDo').textContent = '';
+    else {
+      var off = T.angleBetween(n, tg.n), dAz = az === null ? 0 : T.wrap180(tg.az - az), dT = Math.min(tg.tilt, 85) - pn.tilt, bits = [];
+      if (off <= 5) $('solDo').textContent = 'Spot on.';
+      else {
+        if (az === null && tg.tilt > 5) bits.push('lift the edge away from the ' + T.pointWords(tg.az) + ' side');
+        else if (Math.abs(dAz) > 5 && tg.tilt > 5) bits.push('swing it about ' + Math.round(Math.abs(dAz) / 5) * 5 + '\u00b0 ' + (dAz > 0 ? 'clockwise' : 'anticlockwise') + ' (seen from above)');
+        if (Math.abs(dT) > 3) bits.push('tilt it about ' + Math.round(Math.abs(dT)) + '\u00b0 ' + (dT > 0 ? 'steeper' : 'flatter'));
+        var t = bits.join(', then ') || 'Nearly there';
+        $('solDo').textContent = t.charAt(0).toUpperCase() + t.slice(1) + '. ' + Math.round(off) + '\u00b0 off the aim.';
+      }
+    }
+    $('solCmp').textContent = compassNote();
+  }
+  $('solBtn').onclick = function () {
+    openSheet('solSheet'); fillSolFor(); solErr = '';
+    askSensors().then(function (ok) { if (!ok) { solErr = 'Motion access was refused, so the panel\u2019s angle can\u2019t be read. The aim above still holds.'; } cmpOn(); });
+    if (!here || Date.now() - here.at > 600000) getFix(function (err) { solErr = err; solRender(); });
+    clearInterval(solT); solT = setInterval(solRender, 250); solRender();
+  };
+  $('solDone').onclick = function () { clearInterval(solT); solT = null; cmpOff(); closeSheet('solSheet'); };
+
+  /* ---- Sight a slope ---- */
+  var sight = { up: null, at: 0, held: null, stream: null, timer: null };
+  function sightMotion(e) {
+    var a = e.accelerationIncludingGravity; if (!a || a.x === null) return;
+    var v = [a.x, a.y, a.z]; if (!started) lastAcc = v;
+    var sg = accSign || guessSign(v), u = L.unit([v[0] * sg, v[1] * sg, v[2] * sg]);
+    if (!u) return;
+    sight.up = sight.up ? L.unit([0, 1, 2].map(function (i) { return sight.up[i] + (u[i] - sight.up[i]) * 0.1; })) : u;
+    sight.at = performance.now();
+  }
+  function sightRender() {
+    var up = sight.held || sight.up, live = sight.up && performance.now() - sight.at < 1000;
+    if (!up || (!live && !sight.held)) { $('sightNum').textContent = '--'; $('sightWords').innerHTML = '&nbsp;'; $('sightState').textContent = 'WAITING \u00b7 motion sensors'; $('sightRing').className = 'ring hollow'; return; }
+    var a = T.sightAngle(up), flat = Math.abs(up[2]) > 0.85;
+    $('sightNum').innerHTML = flat && !sight.held ? '--' : fmt1(a);
+    $('sightWords').textContent = flat && !sight.held ? 'Hold it up, as if taking a photo' : Math.abs(a) < 0.3 ? 'level' : a > 0 ? 'up' : 'down';
+    $('sightState').textContent = sight.held ? 'HELD \u00b7 tap Live to measure again' : 'LIVE \u00b7 phone';
+    $('sightRing').className = sight.held ? 'ring' : 'ring hollow';
+    $('sightHold').textContent = sight.held ? 'Live' : 'Hold';
+  }
+  $('sightBtn').onclick = function () {
+    openSheet('sightSheet'); sight.held = null; sight.up = null;
+    askSensors().then(function () { window.addEventListener('devicemotion', sightMotion); cmpOn(); });
+    $('sightWrap').classList.remove('hide'); $('sightNoCam').classList.add('hide');
+    var md = navigator.mediaDevices;
+    (md && md.getUserMedia ? md.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }) : Promise.reject())
+      .then(function (st) { sight.stream = st; $('sightVid').srcObject = st; var p = $('sightVid').play(); if (p && p.catch) p.catch(function () { /* fine */ }); })
+      .catch(function () { $('sightWrap').classList.add('hide'); $('sightNoCam').classList.remove('hide'); });
+    clearInterval(sight.timer); sight.timer = setInterval(sightRender, 100); sightRender();
+  };
+  $('sightHold').onclick = function () {
+    if (sight.held) sight.held = null;
+    else if (sight.up && performance.now() - sight.at < 1000 && Math.abs(sight.up[2]) <= 0.85) sight.held = sight.up.slice();
+    sightRender();
+  };
+  $('sightDone').onclick = function () {
+    clearInterval(sight.timer); sight.timer = null;
+    window.removeEventListener('devicemotion', sightMotion); cmpOff();
+    if (sight.stream) { sight.stream.getTracks().forEach(function (t) { t.stop(); }); sight.stream = null; }
+    $('sightVid').srcObject = null; closeSheet('sightSheet');
+  };
+
+  /* ---- Way back ---- */
+  var back = { watch: null, fix: null, err: '', sel: 0, timer: null };
+  function backRender() {
+    var spot = sosD.spots[back.sel] || sosD.spots[0], use = back.fix || here;
+    if (spot && sosD.spots[back.sel] !== spot) back.sel = 0;
+    $('backErr').textContent = back.err; $('backErr').classList.toggle('hide', !back.err);
+    $('backGo').classList.toggle('hide', back.watch !== null);
+    $('backSave').disabled = !back.fix;
+    $('backTo').textContent = spot ? 'To ' + spot.name : 'No spot saved yet';
+    $('backAge').textContent = use ? (back.fix && Date.now() - back.fix.at < 10000 ? 'GPS \u00b1' + Math.round(use.acc) + ' m' : 'GPS ' + sosAgo(use.at)) : '';
+    var box = $('backSpots'); box.innerHTML = '';
+    if (!sosD.spots.length) { var e = document.createElement('p'); e.className = 'campline'; e.style.margin = '0'; e.textContent = 'None yet. Tap Save this spot at the car or camp before you head off.'; box.appendChild(e); }
+    sosD.spots.forEach(function (sp, i) {
+      var b = document.createElement('button'); b.innerHTML = '<span></span><span class="small"></span>';
+      b.firstChild.textContent = sp.name; b.lastChild.textContent = 'saved ' + hhmm(sp.at) + ' ' + dayName(sp.at);
+      if (i === back.sel) b.className = 'on';
+      b.onclick = function () { back.sel = i; backRender(); };
+      box.appendChild(b);
+    });
+    if (!spot || !use) { $('backArrowBox').classList.add('hide'); $('backDist').textContent = '--'; $('backDir').textContent = spot ? 'Waiting for the GPS\u2026' : ''; return; }
+    var dist = sosDist(use, spot), br = sosBear(use, spot);
+    if (dist < Math.max(15, use.acc || 0)) { $('backArrowBox').classList.add('hide'); $('backDist').textContent = 'Here'; $('backDir').textContent = 'You\u2019re about there (GPS good to about ' + Math.round(use.acc) + ' m).'; return; }
+    var f = trueFacing(), h = null, src = '';
+    if (f) { h = f.h; src = 'compass'; }
+    else if (back.fix && back.fix.sp > 0.8 && isFinite(back.fix.hd) && back.fix.hd !== null) { h = back.fix.hd; src = 'the way you\u2019re walking'; }
+    $('backArrowBox').classList.toggle('hide', h === null);
+    if (h !== null) $('backArrow').style.transform = 'rotate(' + Math.round(T.wrap180(br - h)) + 'deg)';
+    $('backDist').textContent = sosKm(dist);
+    $('backDir').textContent = 'Head ' + T.pointWords(br) + ' (' + Math.round(br) + '\u00b0 true)' + (h !== null ? '. Arrow from the ' + src + '.' : '. No compass: start walking and the arrow uses your direction.') +
+      (use.acc > 50 ? ' The GPS is rough (\u00b1' + Math.round(use.acc) + ' m).' : '');
+  }
+  function backStart() {
+    if (!navigator.geolocation) { back.err = 'This browser can\u2019t read the GPS.'; backRender(); return; }
+    if (back.watch !== null) return;
+    back.err = '';
+    back.watch = navigator.geolocation.watchPosition(function (p) {
+      var c = p.coords; keepFix(c);
+      back.fix = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, at: Date.now(), sp: c.speed, hd: c.heading }; back.err = '';
+    }, function (e) {
+      if (e.code === 1) { navigator.geolocation.clearWatch(back.watch); back.watch = null; back.err = locOff(); }
+      else back.err = 'Still waiting for the GPS. Get into the open and give it a minute.';
+      backRender();
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
+  }
+  $('backBtn').onclick = function () {
+    openSheet('backSheet'); back.fix = null; $('backMsg').textContent = '';
+    askSensors().then(function () { cmpOn(); });
+    try { navigator.permissions.query({ name: 'geolocation' }).then(function (r) { if (r.state === 'granted') backStart(); }).catch(function () { /* ask on tap */ }); } catch (e) { /* ask on tap */ }
+    clearInterval(back.timer); back.timer = setInterval(backRender, 250); backRender();
+  };
+  $('backGo').onclick = backStart;
+  $('backSave').onclick = function () {
+    if (!back.fix) return;
+    var n = (prompt('Name this spot (e.g. Car, Camp, Track turn-off):', sosD.spots.length ? '' : 'Camp') || '').trim().slice(0, 24);
+    if (!n) return;
+    sosD.spots.unshift({ name: n, lat: back.fix.lat, lon: back.fix.lon, at: Date.now() });
+    sosD.spots = sosD.spots.slice(0, 12); sosStore(); back.sel = 0;
+    $('backMsg').textContent = 'Saved "' + n + '" (GPS good to about ' + Math.round(back.fix.acc) + ' m).';
+    backRender();
+  };
+  $('backDone').onclick = function () {
+    clearInterval(back.timer); back.timer = null;
+    if (back.watch !== null) navigator.geolocation.clearWatch(back.watch); back.watch = null;
+    cmpOff(); closeSheet('backSheet');
+  };
+
+  /* ---- Ride and the drive log (hooked into Drive above) ---- */
+  function tyreNow() {   /* the tyre guide's pick: road pressures dropped for the chosen ground, in psi */
+    try {
+      var d = JSON.parse(localStorage.getItem(APP.id + '.tyres') || 'null'), c = window.Tyres && Tyres.calc;
+      if (!d || !c || !(d.f > 0)) return { f: null, r: null, terrain: '' };
+      var t = c.TERRAIN.filter(function (x) { return x.id === d.sel; })[0];
+      if (!t) return { f: null, r: null, terrain: '' };
+      return { f: c.target(d.f, t), r: d.r > 0 ? c.target(d.r, t) : c.target(d.f, t), terrain: t.name };
+    } catch (e) { return { f: null, r: null, terrain: '' }; }
+  }
+  function toolsDriveMode(m) {
+    if (m === 'drive') {
+      var last = LOG.drives[0];
+      if (last && Date.now() - last.end < 30 * 60000) curDrive = last;
+      else {
+        curDrive = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), start: Date.now(), end: Date.now(), km: 0, max: null, segs: [], tyres: tyreNow(), note: '' };
+        LOG.drives.unshift(curDrive); dMax = null; dHist = []; rideLast = null;
+      }
+      rst = T.roughNew();
+    } else if (curDrive) {
+      var g = T.roughClose(rst); if (g) addSeg(g);
+      curDrive = null; logStore();
+    }
+  }
+  function toolsRide(t, acc) {
+    if (!curDrive || !dst.e) return;
+    var a = (acc[0] * dst.e[0] + acc[1] * dst.e[1] + acc[2] * dst.e[2]) * accSign;
+    var fresh = gps.speed !== null && performance.now() - gps.at < 3000;
+    var g = T.roughStep(rst, { t: t, at: Date.now(), a: a, speed: fresh ? gps.speed : (t - lastMove < 3000 ? null : 0),
+      lat: gps.last ? gps.last.lat : null, lon: gps.last ? gps.last.lon : null });
+    if (g) addSeg(g);
+  }
+  function addSeg(g) {
+    if (g.lat !== null) { g.lat = Math.round(g.lat * 1e5) / 1e5; g.lon = Math.round(g.lon * 1e5) / 1e5; }
+    curDrive.segs.push(g); if (curDrive.segs.length > 1500) curDrive.segs.shift();
+    curDrive.km += g.km || 0; curDrive.end = Date.now(); rideLast = g;
+    logStore();
+  }
+  function toolsCourse(c) {   /* the way the car was heading on the GPS: Sun and shade uses it as the way it's parked */
+    if (c.heading === null || !isFinite(c.heading) || !(c.speed > 2)) return;
+    TD.course = { h: c.heading, how: 'gps', at: Date.now(), lat: c.latitude, lon: c.longitude };
+    if (Date.now() - (toolsCourse.saved || 0) > 5000) { toolsCourse.saved = Date.now(); tdStore(); }
+  }
+  function toolsDriveMax() {
+    if (!curDrive) return;
+    curDrive.end = Date.now();
+    if (dMax) {
+      var m = curDrive.max || { side: 0, sideW: '', up: 0, down: 0 };
+      if (dMax.side > m.side) { m.side = dMax.side; m.sideW = dMax.sideW; }
+      m.up = Math.max(m.up, dMax.up); m.down = Math.max(m.down, dMax.down); curDrive.max = m;
+    }
+    if (Date.now() - logSavedAt > 10000) { logSavedAt = Date.now(); logStore(); }
+  }
+  function rideWords(segs) {
+    var tt = T.roughTotals(segs), out = [];
+    tt.km.forEach(function (v, i) { if (v) out.push(T.BANDS[i].toLowerCase() + ' ' + v + ' km'); });
+    tt.min.forEach(function (v, i) { if (v) out.push(T.BANDS[i].toLowerCase() + ' ' + v + ' min'); });
+    return out.join(' \u00b7 ');
+  }
+  function rideRender() {
+    if (!curDrive) { $('rideNow').textContent = 'Nothing yet'; return; }
+    var all = rideWords(curDrive.segs);
+    var last = rideLast ? 'Last ' + (rideLast.km !== null ? 'km' : 'minute') + ': ' + T.BANDS[rideLast.band].toLowerCase() + '.' : all ? '' : 'The first stretch shows after a kilometre (or a minute without GPS).';
+    $('rideNow').textContent = (last + (all ? ' This drive: ' + all + '.' : '')).trim();
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && curDrive) logStore(); });
+  (function () {   /* Prado keeps a drive log, so Drive's footnote says so (Car Level's says nothing is saved) */
+    var p = document.querySelector('#drive > p.small');
+    if (p) p.textContent = p.textContent.replace('Nothing is saved or sent.', 'Drives are kept on this phone (Drive log) and only leave it when you tap Send to the Garage.');
+  })();
+
+  function logRender() {
+    var box = $('logList'); box.innerHTML = '';
+    var list = LOG.drives.filter(function (d) { return d === curDrive || d.segs.length || d.max; });
+    if (!list.length) { var e = document.createElement('p'); e.className = 'small'; e.style.padding = '0 4px'; e.textContent = 'No drives yet. Turn on Drive while you drive and they appear here.'; box.appendChild(e); return; }
+    list.forEach(function (d) {
+      var c = document.createElement('div'); c.className = 'card logcard';
+      var cap = document.createElement('div'); cap.className = 'cap';
+      cap.textContent = dayName(d.start) + ' ' + hhmm(d.start) + ' to ' + hhmm(d.end) + (d === curDrive ? ' \u00b7 now' : '');
+      c.appendChild(cap);
+      var rows = document.createElement('div'); rows.className = 'trows';
+      var rr = [];
+      if (d.segs.some(function (g) { return g.km !== null; })) rr.push(['Distance', r1(d.km) + ' km']);
+      if (d.max) rr.push(['Most side slope', Math.round(d.max.side) + '\u00b0' + (d.max.side >= 0.5 ? ', ' + d.max.sideW : '')], ['Climbing / descending', Math.round(d.max.up) + '\u00b0 / ' + Math.round(d.max.down) + '\u00b0']);
+      rr.push(['Ride', rideWords(d.segs) || 'no stretches yet']);
+      T.stretches(d.segs).filter(function (x) { return x.band >= 2; }).slice(0, 8).forEach(function (x) {
+        rr.push([x.fromKm !== null ? 'km ' + r1(x.fromKm) + ' to ' + r1(x.toKm) : Math.round(x.s / 60) + ' min', T.BANDS[x.band].toLowerCase() + (x.kmh ? ', about ' + x.kmh + ' km/h' : '')]);
+      });
+      rowsHtml(rows, rr); c.appendChild(rows);
+      var ty = document.createElement('div'); ty.className = 'logtyres';
+      ['f', 'r'].forEach(function (k) {
+        var w = document.createElement('div'), sm = document.createElement('small'), inp = document.createElement('input');
+        sm.textContent = (k === 'f' ? 'Front' : 'Rear') + ' tyres, psi'; inp.type = 'number'; inp.inputMode = 'decimal';
+        inp.value = d.tyres && d.tyres[k] ? d.tyres[k] : ''; inp.placeholder = 'not set';
+        inp.onchange = function () { var v = parseFloat(inp.value); d.tyres = d.tyres || { f: null, r: null, terrain: '' }; d.tyres[k] = v >= 5 && v <= 80 ? r1(v) : null; logStore(); };
+        w.appendChild(sm); w.appendChild(inp); ty.appendChild(w);
+      });
+      c.appendChild(ty);
+      if (d.tyres && d.tyres.terrain) { var tn = document.createElement('div'); tn.className = 'small'; tn.style.marginTop = '4px'; tn.textContent = 'Filled from the tyre guide (' + d.tyres.terrain + '). Change them if you ran something else.'; c.appendChild(tn); }
+      var note = document.createElement('input'); note.type = 'text'; note.maxLength = 200; note.className = 'lognote'; note.placeholder = 'Note: track name, conditions';
+      note.value = d.note || ''; note.onchange = function () { d.note = note.value.trim().slice(0, 200); logStore(); };
+      c.appendChild(note);
+      var rm = document.createElement('button'); rm.className = 'levrm'; rm.textContent = 'Remove this drive';
+      rm.onclick = function () { if (!confirm('Remove this drive from the phone?')) return; if (d === curDrive) curDrive = null; LOG.drives = LOG.drives.filter(function (x) { return x !== d; }); logStore(); logRender(); };
+      c.appendChild(rm);
+      box.appendChild(c);
+    });
+  }
+  function isoLocal(ms) {
+    var d = new Date(ms), o = -d.getTimezoneOffset(), p = function (n) { return ('0' + n).slice(-2); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) +
+      (o >= 0 ? '+' : '-') + p(Math.floor(Math.abs(o) / 60)) + ':' + p(Math.abs(o) % 60);
+  }
+  function driveFile() {
+    return { schema: 'prado.phone.drives.v1', exported: isoLocal(Date.now()), drives: LOG.drives.filter(function (d) { return d.segs.length || d.max; }).map(function (d) {
+      return { id: d.id, start: isoLocal(d.start), end: isoLocal(Math.max(d.end, d.start)), km: d.segs.some(function (g) { return g.km !== null; }) ? r1(d.km) : null,
+        max: d.max ? { side: r1(d.max.side), sideW: d.max.side >= 0.5 ? d.max.sideW : '', up: r1(d.max.up), down: r1(d.max.down) } : {},
+        tyres: d.tyres || {}, note: d.note || '',
+        segs: d.segs.map(function (g) { return { at: isoLocal(g.at), km: g.km, s: g.s, rms: g.rms, band: g.band, kmh: g.kmh, lat: g.lat, lon: g.lon }; }) };
+    }) };
+  }
+  $('logBtn').onclick = function () { $('logMsg').textContent = ''; openSheet('logSheet'); logRender(); };
+  $('logDone').onclick = function () { closeSheet('logSheet'); };
+  $('logSend').onclick = function () {
+    var data = driveFile(), msg = $('logMsg');
+    if (!data.drives.length) { msg.textContent = 'Nothing to send yet.'; return; }
+    var name = 'prado-drives-' + isoLocal(Date.now()).slice(0, 10) + '.json', txt = JSON.stringify(data), file = null;
+    try { file = new File([txt], name, { type: 'application/json' }); } catch (e) { /* old browser */ }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Prado drives' }).then(function () { msg.textContent = 'Sent ' + data.drives.length + ' drive' + (data.drives.length === 1 ? '' : 's') + '. On the Mac: Trip log > From the phone > Bring in.'; })
+        .catch(function () { /* closed */ });
+      return;
+    }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    msg.textContent = 'Saved ' + name + '. Get it onto the Mac, then Trip log > From the phone > Bring in.';
+  };
+  if (sim && /[?&]rideSample/.test(location.search)) {   /* sample drive for checking the layout off the car */
+    var s0 = Date.now() - 3600000, sg = [];
+    for (var q = 0; q < 30; q++) sg.push({ at: s0 + q * 90000, km: 1, s: 90, rms: q > 12 && q < 18 ? 0.9 : q === 20 ? 1.4 : 0.3 + (q % 3) * 0.1, band: q > 12 && q < 18 ? 2 : q === 20 ? 3 : (q % 3) ? 1 : 0, kmh: q > 12 && q < 18 ? 35 : 60, lat: -35, lon: 138.7 });
+    LOG.drives = [{ id: 'sample01', start: s0, end: s0 + 2700000, km: 30, max: { side: 9.4, sideW: 'left side down', up: 7.2, down: 8.8 }, segs: sg, tyres: { f: 28, r: 30, terrain: 'Rough gravel, corrugations' }, note: '' }];
+  }
+/*END-TOOLS*/
 
   if (!APP.camp) { $('campCard').classList.add('hide'); $('campBtn').classList.add('hide'); }
   /* ---- Install guide (20 Dec 2026): a card in a browser tab (never in the installed app, never in the sample view),

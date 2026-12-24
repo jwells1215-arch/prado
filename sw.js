@@ -1,8 +1,8 @@
 /* Offline copy of the phone level page, so it opens at camp with no signal.
    Bump VERSION whenever any file here changes, or phones keep the old copy. */
-var VERSION = 'prado-650f9fe793';
+var VERSION = 'prado-8d01ccd993';
 var FILES = ['./', 'index.html', 'level-core.js', 'checklists.js', 'tyres.js', 'qrcode.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
-  'fonts/doto-900-round-latin.woff2', 'fonts/space-grotesk-400-700-latin.woff2', 'car3d.js', 'prado-car.js', 'three.module.js'];
+  'fonts/doto-900-round-latin.woff2', 'fonts/space-grotesk-400-700-latin.woff2', 'car3d.js', 'prado-car.js', 'three.module.js', 'tools-core.js'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
 });

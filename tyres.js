@@ -168,5 +168,5 @@
     $('tyR').onchange = function () { D.r = readBox('tyR'); save(); draw(); };
     ['tyCF', 'tyHF', 'tyCR', 'tyHR'].forEach(function (id) { $(id).oninput = drawCheck; });
   }
-  window.Tyres = { init: init };
+  window.Tyres = { init: init, calc: calc };   /* calc: the Prado drive log fills its tyre pressures from the guide */
 })();

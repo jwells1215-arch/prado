@@ -24,3 +24,15 @@ it is long. Settings > How you sleep (along or across the car) adds head-uphill 
 Drive (the Level | Drive switch): side slope and up or down while driving, in whole degrees with words. Uses the gyro,
 accelerometer and GPS speed (to take the lean of a bend back out). Indication only, about ±1°: it never warns and never
 says what's safe. Needs camp level set first.
+
+Camp tools (the row under Level | Drive):
+
+- Sun: first light, sunrise, sunset and last light where you are, which side of the car the sun is on for the rest of
+  the day, and which way round keeps the afternoon sun off the awning side. Same sun maths as the in-car dash.
+- Solar: where to point a portable solar panel, and with the phone lying on the panel, how far to swing and tilt it.
+- Slope: sight a slope through the camera and read the angle above or below level. Indication only, about ±1°.
+- Way back: an arrow and distance to a spot you saved (the same spots as the SOS screen).
+
+Compass readings are corrected from magnetic to true north with the World Magnetic Model 2025 (NOAA NCEI and BGS,
+public domain). In Drive, Ride shows how rough each kilometre was, and the Drive log keeps each drive on the phone
+(side slope, climb, roughness, tyre pressures and a note) until you choose to send it as a file.
