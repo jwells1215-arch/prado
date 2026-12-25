@@ -209,6 +209,33 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
 .logtyres small{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .lognote{margin-top:8px}
 #sunPick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+/* Bottom tabs (25 Dec 2026, Prado only): Level, Drive, Camp, Trip, More. Settings and Camp status move into the tabs. */
+body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+#modeSeg,#toolRow,#setBtn,#campBtn{display:none!important}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--card);
+  border-top:1.5px solid var(--border);padding:6px 6px max(8px,env(safe-area-inset-bottom))}
+.tabbar button{min-height:58px;border:0;border-radius:14px;background:none;color:var(--muted);font:600 12.5px 'Space Grotesk',sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 0}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button.on{color:var(--seltext);background:var(--checked)}
+.hubgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.hub{min-width:0;min-height:96px;border-radius:16px;border:1.5px solid var(--border);background:var(--card);color:var(--text);font:600 17px/1.2 'Space Grotesk',sans-serif;
+  text-align:left;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.hub:active{background:var(--pressed)}
+.hub small{font:500 13px/1.3 'Space Grotesk',sans-serif;color:var(--muted)}
+.pinrow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;background:none;border:0;border-top:1px solid var(--border);
+  color:var(--text);font:inherit;text-align:left}
+.pinrow:first-child{border-top:0}
+.pinrow img,.pinrow .pk{flex:none;width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--segoff)}
+.pinrow .pk{display:flex;align-items:center;justify-content:center;font:700 13px 'Space Grotesk',sans-serif;color:var(--muted)}
+.pinrow .pt1{display:block;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pinrow .pt2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:var(--muted);margin-top:2px}
+.pinrow .pk svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pinrow > span{min-width:0;flex:1}
+.pinrow b{flex:none;font-weight:600;font-size:14px;color:var(--text);text-align:right}
+.pinphoto{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:12px;background:#000;margin-bottom:8px}
+#pinKind{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#ratPlot{display:block;width:100%;height:150px;margin-top:10px}
 /*END-TOOLS*/
 </style>
 </head>
@@ -290,13 +317,53 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     <div class="ref">Indication only, about ±1°. It never warns and doesn't say what's safe: walk it or use a spotter when it matters.</div>
   </div>
   <div class="card"><div class="row"><span class="cap">Most this drive</span><button class="iconbtn" id="dReset">Reset</button></div>
-    <div class="dmax" id="dMax">Nothing yet</div>
+    <div class="dmax" id="dMax">Nothing yet</div><!--TOOLS--><div class="dmax" id="dHeight"></div><!--END-TOOLS-->
     <div class="small" style="margin-top:4px">Only readings held steady for a second count, not bumps.</div></div><!--TOOLS-->
   <div class="card" id="rideCard"><div class="row"><span class="cap">Ride</span><button class="iconbtn" id="logBtn">Drive log</button></div>
     <div class="dmax" id="rideNow">Nothing yet</div>
     <div class="small" style="margin-top:4px">Up-and-down movement at the phone, a stretch a kilometre (a minute with no GPS). A guide for comparing your own drives: keep the phone in the same spot.</div></div><!--END-TOOLS-->
   <p class="small" style="padding:0 4px">Uses the phone's motion sensors and GPS speed, which takes the lean you feel in a bend back out. Set camp level first: that's how it knows how the phone sits. Nothing is saved or sent.</p>
+</div><!--TOOLS-->
+
+<!-- Camp tab (25 Dec 2026, Prado only): light and moon at a glance, then the camp tools -->
+<div id="campView" class="hide">
+  <div class="card" id="lightCard"><div class="row"><span class="cap">Light and moon</span><span class="small" id="lightAge"></span></div>
+    <div class="trows" id="lightRows"></div>
+    <button class="btn hide" id="lightGo" style="margin:10px 0 0">Find my position</button></div>
+  <div class="hubgrid">
+    <button class="hub" data-go="sunBtn">Sun and shade<small>Sun times, the moon, which side gets the sun</small></button>
+    <button class="hub" data-go="solBtn">Solar panel<small>Where to point it</small></button>
+    <button class="hub" data-go="sightBtn">Sight a slope<small>The angle through the camera</small></button>
+    <button class="hub" data-go="campBtn" id="hubCamp">Camp status<small>Battery, fridge and water</small></button>
+    <button class="hub" data-go="ckOpen">Checklists<small>Packing lists and trip notes</small></button>
+    <button class="hub" data-go="tyOpen">Tyre pressures<small>Air-down guide</small></button>
+  </div>
 </div>
+
+<!-- Trip tab: pins, way back, the drive log, the rattle finder, and Send to the Garage -->
+<div id="tripView" class="hide">
+  <button class="btn primary" id="pinDrop">Drop a pin here</button>
+  <div class="card"><div class="row"><span class="cap">Pins</span><span class="small" id="pinCount"></span></div><div id="pinList" style="margin-top:4px"></div></div>
+  <div class="card"><div class="cap" id="tripDriveCap">Drive</div><div class="tline" id="tripDrive"></div></div>
+  <div class="hubgrid">
+    <button class="hub" data-go="backBtn">Way back<small>An arrow to a pin or a saved spot</small></button>
+    <button class="hub" data-go="logBtn">Drive log<small>Drives kept on this phone</small></button>
+    <button class="hub" id="ratOpen">Rattle finder<small>What's shaking, and at what speed</small></button>
+    <button class="hub" id="tripSend">Send to the Garage<small>Drives, pins and photos, as a file</small></button>
+  </div>
+  <div class="storeline" id="tripMsg"></div>
+</div>
+
+<!-- More tab -->
+<div id="moreView" class="hide">
+  <div class="hubgrid">
+    <button class="hub" data-go="setBtn">Settings<small>Car, levellers, camp level, profiles</small></button>
+    <button class="hub" data-go="instOpen">Install<small>Put it on your home screen</small></button>
+  </div>
+  <div class="card"><div class="cap">Kept on this phone</div><div class="trows" id="keepRows"></div><p class="small" id="keepNote" style="margin-top:8px"></p></div>
+  <p class="small" style="padding:0 4px">Nothing here goes anywhere by itself: drives, pins and photos only leave the phone when you tap Send to the Garage, and positions only when you send them from SOS.</p>
+</div>
+<nav class="tabbar" id="tabBar"><button data-tab="level" aria-label="Level"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="4"/><circle cx="12" cy="12" r="2"/><path d="M8 8v8M16 8v8"/></svg><span>Level</span></button><button data-tab="drive" aria-label="Drive"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M3.5 10.5h6M14.5 10.5h6M12 14.5V21"/></svg><span>Drive</span></button><button data-tab="camp" aria-label="Camp"><svg viewBox="0 0 24 24"><path d="M3 20L12 4l9 16z"/><path d="M12 20l-3-6h6z"/><path d="M1.5 20h21"/></svg><span>Camp</span></button><button data-tab="trip" aria-label="Trip"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Trip</span></button><button data-tab="more" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button></nav><!--END-TOOLS-->
 
 <!-- Settings -->
 <div class="sheet" id="instSheet">
@@ -489,6 +556,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     <p class="note hide" id="sunErr"></p>
     <button class="btn primary hide" id="sunGo" style="margin:12px 0 0">Find my position</button></div>
   <div class="card"><div class="cap">Sun now</div><div class="tline" id="sunNow">--</div></div>
+  <div class="card"><div class="cap">Moon</div><div class="trows" id="sunMoon"></div></div>
   <div class="card"><div class="cap">Which way the car faces</div><div class="tline" id="sunCar">Not set yet</div>
     <div class="seg" style="margin-top:10px"><button id="sunCmp">Use the compass</button></div>
     <div class="seg" id="sunPick" style="margin-top:8px"></div>
@@ -542,17 +610,57 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     <button class="btn" id="backSave" style="margin:10px 0 0" disabled>Save this spot</button>
     <div class="storeline" id="backMsg"></div></div>
   <div class="card"><div class="cap">Go to</div><div class="seg col plist" id="backSpots" style="margin-top:8px"></div></div>
-  <p class="small" style="padding:0 4px">A straight line, not the track. The arrow uses the phone's compass: hold it flat in front of you, away from the car. With no compass it uses the way you're walking (GPS). Spots are the same as on the SOS screen and stay on this phone.</p>
+  <p class="small" style="padding:0 4px">A straight line, not the track. The arrow uses the phone's compass: hold it flat in front of you, away from the car. With no compass it uses the way you're walking (GPS). Spots are the SOS screen's saved spots and your pins, and stay on this phone.</p>
 </div>
 
 <!-- Drive log (Prado only): drives from the Drive screen, kept on this phone, sent to the Garage as a file -->
 <div class="sheet" id="logSheet">
   <div class="top"><h2 style="flex:1;margin:0">Drive log</h2><button class="iconbtn" id="logDone">Done</button></div>
   <div class="card"><div class="cap">Send to the Garage</div>
-    <p style="margin-top:8px">Makes a file of these drives to bring into the Garage on the Mac: Data &gt; History &gt; Trip log &gt; From the phone. It has where each stretch started, so send it to yourself only (AirDrop, or save it to Files).</p>
+    <p style="margin-top:8px">Makes a file of these drives, your pins and any new pin photos to bring into the Garage on the Mac: Data &gt; History &gt; Trip log &gt; From the phone. It has positions in it, so send it to yourself only (AirDrop, or save it to Files).</p>
     <button class="btn primary" id="logSend" style="margin:0">Send to the Garage</button><div class="storeline" id="logMsg"></div></div>
   <div id="logList"></div>
   <p class="small" style="padding:0 4px">Kept on this phone: the last 40 drives. A drive is one stretch of Drive being open; reopening within 30 minutes carries on the same drive. Side slope and climb are an indication only, about ±1°.</p>
+</div>
+
+<!-- Pin (25 Dec 2026, Prado only): a spot with a kind, name, note and photo. Sent to the Garage with the drives. -->
+<div class="sheet" id="pinSheet">
+  <div class="top"><h2 style="flex:1;margin:0" id="pinTitle">New pin</h2><button class="iconbtn" id="pinCancel">Cancel</button></div>
+  <div class="card"><div class="row"><span class="cap" id="pinWhere">Finding where you are</span><span class="small" id="pinAcc"></span></div>
+    <div class="tline" id="pinPos"></div><p class="note hide" id="pinErr"></p></div>
+  <div class="card">
+    <div class="field" style="margin-top:0"><label>Kind</label><div class="seg" id="pinKind"></div></div>
+    <div class="field"><label for="pinName">Name</label><input type="text" id="pinName" maxlength="48" placeholder="e.g. Creek camp, locked gate"></div>
+    <div class="field"><label for="pinNote">Note</label><textarea id="pinNote" rows="3" maxlength="500" placeholder="Track, water, gate, phone signal" style="font:400 16px/1.45 'Space Grotesk',sans-serif"></textarea></div>
+    <div class="field"><label>Photo</label><img class="pinphoto hide" id="pinImg" alt="The pin's photo">
+      <div class="seg"><button id="pinPhotoBtn">Add a photo</button><button id="pinPhotoRm" class="hide">Remove photo</button></div>
+      <input type="file" id="pinPhotoIn" accept="image/*" class="hide"></div>
+  </div>
+  <button class="btn primary" id="pinSave" disabled>Save pin</button>
+  <div class="card hide" id="pinMore"><div class="trows" id="pinInfo"></div>
+    <div class="seg" style="margin-top:10px"><button id="pinBack">Way back to here</button><button id="pinMaps">Open in maps</button></div>
+    <button class="levrm" id="pinDel">Remove this pin</button></div>
+  <p class="small" style="padding:0 4px">Kept on this phone. The photo is made smaller and stripped of its own location data; the pin's position goes with it when you send it to the Garage.</p>
+</div>
+
+<!-- Rattle finder (25 Dec 2026, Prado only): the strongest shake frequency from the motion sensor, by speed -->
+<div class="sheet" id="ratSheet">
+  <div class="top"><h2 style="flex:1;margin:0">Rattle finder</h2><button class="iconbtn" id="ratDone">Done</button></div>
+  <div class="card"><div class="cap">Strongest shake now</div>
+    <div class="row"><span class="tbig" id="ratHz">--</span><span class="small" id="ratAmp"></span></div>
+    <div class="tline" id="ratWheel"></div>
+    <canvas id="ratPlot" width="700" height="220" role="img" aria-label="How strong the shake is at each frequency"></canvas>
+    <div class="small" id="ratRate" style="margin-top:4px"></div><p class="note hide" id="ratErr"></p></div>
+  <div class="card"><div class="row"><span class="cap">By speed</span><button class="iconbtn" id="ratClear">Clear</button></div>
+    <div class="trows" id="ratTable"></div></div>
+  <div class="card"><div class="field" style="margin-top:0"><label for="ratTyre">Tyre height, mm</label>
+    <input type="number" inputmode="numeric" id="ratTyre" placeholder="e.g. 800 for a 265/75R16"></div>
+    <p class="small">The tyre's outside diameter. With it and the GPS speed, each shake is shown against one turn of the wheels: about 1&times; points at a wheel or tyre (balance, a flat spot, a bent rim), about 2&times; is often the tyre's shape.</p></div>
+  <div class="card"><div class="cap">How to</div><ol class="instlist">
+    <li>Hold the phone hard against the panel or part that rattles, or wedge it there. A mat or soft case under it soaks the shake up.</li>
+    <li>Drive steadily through the speeds where it happens, with someone else holding the phone.</li>
+    <li>Read the By speed table: a shake that rises and falls with speed is the wheels or driveline; one that stays put is usually the engine or something loose.</li></ol></div>
+  <p class="small" style="padding:0 4px">The motion sensor only sees shakes up to half the readings it gets a second (shown above), usually 30 to 50 Hz, so a high buzz or squeak won't show. Numbers only: it doesn't say what's wrong or what's safe. Kept on this phone, not sent.</p>
 </div><!--END-TOOLS-->
 
 <!-- First run, or a new profile with no car figures -->
@@ -998,7 +1106,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     wake();
     render();/*CAR3D*/
     loadCar3d();/*END-CAR3D*/
-    if (sim && /[?&]drive/.test(location.search)) setMode('drive');
+    if (sim && /[?&]drive/.test(location.search)) setMode('drive');/*TOOLS*/
+    tabAfterStart();/*END-TOOLS*/
     setInterval(render, 250);
   }
   $('startBtn').onclick = function () {
@@ -2066,16 +2175,17 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
       (car.how === 'gps' ? 'the way you drove in' : car.how === 'compass' ? 'from the compass' : 'picked') + ', ' + sosAgo(car.at) +
       (car.mag ? '. Magnetic: no position to correct it yet' : '') : 'Not set yet';
     [].forEach.call($('sunPick').children, function (b) { b.classList.toggle('on', !!car && car.how === 'pick' && Math.round(car.h) === +b.getAttribute('data-h')); });
-    if (!pos) { rowsHtml($('sunTimes'), []); $('sunNow').textContent = '--'; rowsHtml($('sunSides'), []); $('sunShade').textContent = ''; return; }
+    if (!pos) { rowsHtml($('sunMoon'), []); rowsHtml($('sunTimes'), []); $('sunNow').textContent = '--'; rowsHtml($('sunSides'), []); $('sunShade').textContent = ''; return; }
     var d = T.sunDay(pos.lat, pos.lon, now), tom = T.sunDay(pos.lat, pos.lon, now + 86400000);
     var rows = [];
     if (!d.rise || !d.set) rows.push(['Today', 'the sun doesn\u2019t rise and set here']);
     else if (now < d.dusk) {
       rows.push(['First light', hhmm(d.dawn)], ['Sunrise', hhmm(d.rise)], ['Sunset', hhmm(d.set)], ['Last light', hhmm(d.dusk)]);
       if (now > d.rise && now < d.set) rows.push(['Sun up for', 'about ' + hmLeft(d.set - now)]);
-      else if (now >= d.set) rows.push(['Light left', 'about ' + hmLeft(d.dusk - now)]);
+      if (now > d.dawn) rows.push(['Dark in', 'about ' + hmLeft(d.dusk - now), true]);
     } else rows.push(['Tomorrow first light', hhmm(tom.dawn)], ['Tomorrow sunrise', hhmm(tom.rise)]);
     rowsHtml($('sunTimes'), rows);
+    rowsHtml($('sunMoon'), moonRows(pos, now));
     var sp = T.sunPos(now, pos.lat, pos.lon);
     $('sunNow').textContent = sp.el > 0 ? Math.round(sp.el) + '\u00b0 up, to the ' + T.pointWords(sp.az) + ' (' + Math.round(sp.az) + '\u00b0 true)' +
       (car ? ', on the ' + SIDE_NAME[T.sideOf(sp.az, car.h)].toLowerCase() : '') + '.' : 'Down. Sunrise ' + hhmm(now < d.rise ? d.rise : tom.rise) + '.';
@@ -2241,19 +2351,24 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
 
   /* ---- Way back ---- */
   var back = { watch: null, fix: null, err: '', sel: 0, timer: null };
+  function backTargets() {
+    return sosD.spots.map(function (sp) { return { name: sp.name, lat: sp.lat, lon: sp.lon, at: sp.at, sub: 'saved spot' }; })
+      .concat(PN.pins.map(function (p) { return { name: p.name, lat: p.lat, lon: p.lon, at: p.at, sub: kindName(p.kind) + ' pin' }; }));
+  }
   function backRender() {
-    var spot = sosD.spots[back.sel] || sosD.spots[0], use = back.fix || here;
-    if (spot && sosD.spots[back.sel] !== spot) back.sel = 0;
+    var list = backTargets();
+    if (!list[back.sel]) back.sel = 0;
+    var spot = list[back.sel], use = back.fix || here;
     $('backErr').textContent = back.err; $('backErr').classList.toggle('hide', !back.err);
     $('backGo').classList.toggle('hide', back.watch !== null);
     $('backSave').disabled = !back.fix;
     $('backTo').textContent = spot ? 'To ' + spot.name : 'No spot saved yet';
     $('backAge').textContent = use ? (back.fix && Date.now() - back.fix.at < 10000 ? 'GPS \u00b1' + Math.round(use.acc) + ' m' : 'GPS ' + sosAgo(use.at)) : '';
     var box = $('backSpots'); box.innerHTML = '';
-    if (!sosD.spots.length) { var e = document.createElement('p'); e.className = 'campline'; e.style.margin = '0'; e.textContent = 'None yet. Tap Save this spot at the car or camp before you head off.'; box.appendChild(e); }
-    sosD.spots.forEach(function (sp, i) {
+    if (!list.length) { var e = document.createElement('p'); e.className = 'campline'; e.style.margin = '0'; e.textContent = 'None yet. Tap Save this spot at the car or camp before you head off, or drop a pin.'; box.appendChild(e); }
+    list.forEach(function (sp, i) {
       var b = document.createElement('button'); b.innerHTML = '<span></span><span class="small"></span>';
-      b.firstChild.textContent = sp.name; b.lastChild.textContent = 'saved ' + hhmm(sp.at) + ' ' + dayName(sp.at);
+      b.firstChild.textContent = sp.name; b.lastChild.textContent = sp.sub + ', ' + hhmm(sp.at) + ' ' + dayName(sp.at);
       if (i === back.sel) b.className = 'on';
       b.onclick = function () { back.sel = i; backRender(); };
       box.appendChild(b);
@@ -2344,6 +2459,7 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
     logStore();
   }
   function toolsCourse(c) {   /* the way the car was heading on the GPS: Sun and shade uses it as the way it's parked */
+    if (curDrive && c.altitude !== null && c.altitude !== undefined && !(c.speed !== null && isFinite(c.speed) && c.speed < 0.8)) curDrive.climb = T.climbStep(curDrive.climb || T.climbNew(), c.altitude, c.altitudeAccuracy, Date.now());
     if (c.heading === null || !isFinite(c.heading) || !(c.speed > 2)) return;
     TD.course = { h: c.heading, how: 'gps', at: Date.now(), lat: c.latitude, lon: c.longitude };
     if (Date.now() - (toolsCourse.saved || 0) > 5000) { toolsCourse.saved = Date.now(); tdStore(); }
@@ -2357,6 +2473,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
       m.up = Math.max(m.up, dMax.up); m.down = Math.max(m.down, dMax.down); curDrive.max = m;
     }
     if (Date.now() - logSavedAt > 10000) { logSavedAt = Date.now(); logStore(); }
+    var hw = heightWords(curDrive.climb);
+    $('dHeight').textContent = hw ? 'Height (GPS): ' + hw : 'Height (GPS): waiting for a fix';
   }
   function rideWords(segs) {
     var tt = T.roughTotals(segs), out = [];
@@ -2388,7 +2506,8 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
       var rows = document.createElement('div'); rows.className = 'trows';
       var rr = [];
       if (d.segs.some(function (g) { return g.km !== null; })) rr.push(['Distance', r1(d.km) + ' km']);
-      if (d.max) rr.push(['Most side slope', Math.round(d.max.side) + '\u00b0' + (d.max.side >= 0.5 ? ', ' + d.max.sideW : '')], ['Climbing / descending', Math.round(d.max.up) + '\u00b0 / ' + Math.round(d.max.down) + '\u00b0']);
+      if (d.max) rr.push(['Most side slope', Math.round(d.max.side) + '\u00b0' + (d.max.side >= 0.5 ? ', ' + d.max.sideW : '')], ['Steepest up / down', Math.round(d.max.up) + '\u00b0 / ' + Math.round(d.max.down) + '\u00b0']);
+      if (d.climb && d.climb.hi !== null) rr.push(['Climbed / descended', Math.round(d.climb.up) + ' m / ' + Math.round(d.climb.down) + ' m'], ['Highest (GPS)', Math.round(d.climb.hi) + ' m']);
       rr.push(['Ride', rideWords(d.segs) || 'no stretches yet']);
       T.stretches(d.segs).filter(function (x) { return x.band >= 2; }).slice(0, 8).forEach(function (x) {
         rr.push([x.fromKm !== null ? 'km ' + r1(x.fromKm) + ' to ' + r1(x.toKm) : Math.round(x.s / 60) + ' min', T.BANDS[x.band].toLowerCase() + (x.kmh ? ', about ' + x.kmh + ' km/h' : '')]);
@@ -2423,30 +2542,445 @@ input[type=date]{width:100%;height:48px;border-radius:12px;border:1.5px solid va
       return { id: d.id, start: isoLocal(d.start), end: isoLocal(Math.max(d.end, d.start)), km: d.segs.some(function (g) { return g.km !== null; }) ? r1(d.km) : null,
         max: d.max ? { side: r1(d.max.side), sideW: d.max.side >= 0.5 ? d.max.sideW : '', up: r1(d.max.up), down: r1(d.max.down) } : {},
         tyres: d.tyres || {}, note: d.note || '',
+        climb: d.climb && d.climb.hi !== null ? { up: Math.round(d.climb.up), down: Math.round(d.climb.down), hi: Math.round(d.climb.hi), lo: Math.round(d.climb.lo) } : null,
         segs: d.segs.map(function (g) { return { at: isoLocal(g.at), km: g.km, s: g.s, rms: g.rms, band: g.band, kmh: g.kmh, lat: g.lat, lon: g.lon }; }) };
     }) };
   }
-  $('logBtn').onclick = function () { $('logMsg').textContent = ''; openSheet('logSheet'); logRender(); };
+  $('logBtn').onclick = function () { $('logMsg').textContent = ''; openSheet('logSheet'); logRender(); photosWarm(); };
   $('logDone').onclick = function () { closeSheet('logSheet'); };
-  $('logSend').onclick = function () {
-    var data = driveFile(), msg = $('logMsg');
-    if (!data.drives.length) { msg.textContent = 'Nothing to send yet.'; return; }
-    var name = 'prado-drives-' + isoLocal(Date.now()).slice(0, 10) + '.json', txt = JSON.stringify(data), file = null;
-    try { file = new File([txt], name, { type: 'application/json' }); } catch (e) { /* old browser */ }
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Prado drives' }).then(function () { msg.textContent = 'Sent ' + data.drives.length + ' drive' + (data.drives.length === 1 ? '' : 's') + '. On the Mac: Trip log > From the phone > Bring in.'; })
-        .catch(function () { /* closed */ });
-      return;
-    }
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = name;
-    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    msg.textContent = 'Saved ' + name + '. Get it onto the Mac, then Trip log > From the phone > Bring in.';
-  };
+  $('logSend').onclick = function () { sendGarage($('logMsg')); };
   if (sim && /[?&]rideSample/.test(location.search)) {   /* sample drive for checking the layout off the car */
     var s0 = Date.now() - 3600000, sg = [];
     for (var q = 0; q < 30; q++) sg.push({ at: s0 + q * 90000, km: 1, s: 90, rms: q > 12 && q < 18 ? 0.9 : q === 20 ? 1.4 : 0.3 + (q % 3) * 0.1, band: q > 12 && q < 18 ? 2 : q === 20 ? 3 : (q % 3) ? 1 : 0, kmh: q > 12 && q < 18 ? 35 : 60, lat: -35, lon: 138.7 });
     LOG.drives = [{ id: 'sample01', start: s0, end: s0 + 2700000, km: 30, max: { side: 9.4, sideW: 'left side down', up: 7.2, down: 8.8 }, segs: sg, tyres: { f: 28, r: 30, terrain: 'Rough gravel, corrugations' }, note: '' }];
   }
+  /* ---- Bottom tabs (25 Dec 2026, Prado only; DECISIONS section 27): Level, Drive, Camp, Trip, More. ----
+     Level and Drive are the two modes as before (picking Level ends a drive). Camp, Trip and More are views over
+     the tools: looking at one doesn't stop Drive, so a pin can be dropped mid-drive and the ride log carries on. */
+  var view = 'level', wantMode = 'level', viewT = null;
+  function setTitle(t) { document.querySelector('.top h1').textContent = t.toUpperCase(); }
+  function showTab(t) {
+    view = t;
+    [].forEach.call($('tabBar').children, function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+    ['camp', 'trip', 'more'].forEach(function (k) { $(k + 'View').classList.toggle('hide', k !== t); });
+    clearInterval(viewT); viewT = null;
+    if (t === 'camp' || t === 'trip' || t === 'more') {
+      ['main', 'drive', 'startCard', 'instCard', 'profRow'].forEach(function (id) { $(id).classList.add('hide'); });
+      setTitle(t);
+      if (t === 'camp') { lightRender(); viewT = setInterval(lightRender, 30000); }
+      if (t === 'trip') { tripRender(); viewT = setInterval(tripRender, 5000); photosWarm(); }
+      if (t === 'more') keepRender();
+    } else if (!started) {
+      wantMode = t; setTitle(t);
+      $('main').classList.add('hide'); $('drive').classList.add('hide'); $('startCard').classList.remove('hide');
+    } else {
+      profRow();
+      if (mode !== t) setMode(t);
+      else { $('main').classList.toggle('hide', t !== 'level'); $('drive').classList.toggle('hide', t !== 'drive'); setTitle(t); }
+    }
+    window.scrollTo(0, 0);
+  }
+  function tabAfterStart() {   /* Start was tapped: go to the mode that was asked for, or stay on the view */
+    if (wantMode === 'drive' && mode !== 'drive') setMode('drive');
+    showTab(view === 'level' || view === 'drive' ? mode : view);
+  }
+  [].forEach.call($('tabBar').children, function (b) { b.onclick = function () { showTab(b.getAttribute('data-tab')); }; });
+  [].forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.onclick = function () { $(b.getAttribute('data-go')).click(); }; });
+  if (!APP.camp) $('hubCamp').classList.add('hide');
+  function whenWords(t) {
+    var d = new Date(t), n = new Date(), tm = new Date(n.getTime() + 86400000);
+    return hhmm(t) + (d.toDateString() === n.toDateString() ? '' : d.toDateString() === tm.toDateString() ? ' tomorrow' : ' ' + dayName(t));
+  }
+
+  /* ---- Light and moon ---- */
+  function moonRows(pos, now) {
+    var ph = T.moonPhase(now), mp = T.moonPos(now, pos.lat, pos.lon), rows = [['Moon', Math.round(ph.lit * 100) + '% lit, ' + T.phaseWords(ph)]];
+    rows.push(['Moon now', mp.el > 0 ? Math.round(mp.el) + '\u00b0 up, to the ' + T.pointWords(mp.az) : 'below the horizon']);
+    T.moonEvents(pos.lat, pos.lon, now, now + 36 * 3600000).slice(0, 2).forEach(function (e) { rows.push([e.rise ? 'Moonrise' : 'Moonset', whenWords(e.t)]); });
+    return rows;
+  }
+  function lightRender() {
+    var pos = bestKnown(), now = Date.now();
+    $('lightGo').classList.toggle('hide', !!pos && now - pos.at < 6 * 3600000);
+    $('lightGo').textContent = pos ? 'Update my position' : 'Find my position';
+    $('lightAge').textContent = pos && now - pos.at > 600000 ? 'position ' + sosAgo(pos.at) : '';
+    if (!pos) { rowsHtml($('lightRows'), [['Needs your position once', '']]); return; }
+    var d = T.sunDay(pos.lat, pos.lon, now), tom = T.sunDay(pos.lat, pos.lon, now + 86400000), rows = [];
+    if (d.set && d.dusk && now < d.dusk) {
+      if (now < d.set) rows.push(['Sunset', hhmm(d.set)]);
+      rows.push(['Last light', hhmm(d.dusk)], ['Dark in', 'about ' + hmLeft(d.dusk - now), true]);
+    } else if (tom.dawn) rows.push(['First light', whenWords(now < d.dawn ? d.dawn : tom.dawn)], ['Sunrise', whenWords(now < d.rise ? d.rise : tom.rise)]);
+    rowsHtml($('lightRows'), rows.concat(moonRows(pos, now)));
+  }
+  $('lightGo').onclick = function () {
+    $('lightGo').disabled = true;
+    getFix(function (err) { $('lightGo').disabled = false; if (err) rowsHtml($('lightRows'), [[err, '']]); else lightRender(); });
+  };
+
+  /* ---- Pins: kind, name, note and a photo at a GPS position. Same kinds as the dash's pins, so the Garage keeps
+     both in one list. The list lives in localStorage; photos in IndexedDB (APP.id + '.media'), which holds far more. */
+  var PIN_KEY = APP.id + '.pins', MAX_PINS = 200;
+  var PN = (function () { try { var v = JSON.parse(localStorage.getItem(PIN_KEY) || 'null'); return v && Array.isArray(v.pins) ? v : { pins: [], gone: [] }; } catch (e) { return { pins: [], gone: [] }; } })();
+  if (!Array.isArray(PN.gone)) PN.gone = [];
+  function pinStore() { try { localStorage.setItem(PIN_KEY, JSON.stringify(PN)); } catch (e) { /* full or private: fine */ } }
+  var KINDS = [['camp', 'Camp'], ['water', 'Water'], ['junction', 'Junction'], ['custom', 'Other']];
+  var KIND_ICON = {   /* fixed markup, never user text */
+    camp: '<svg viewBox="0 0 24 24"><path d="M3 20L12 4l9 16z"/><path d="M12 20l-3-6h6z"/></svg>',
+    water: '<svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>',
+    junction: '<svg viewBox="0 0 24 24"><path d="M12 21v-8M12 13L6 4M12 13l6-9"/></svg>',
+    custom: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>' };
+  function kindName(k) { var x = KINDS.filter(function (y) { return y[0] === k; })[0]; return x ? x[1] : 'Pin'; }
+  function newPinId() {
+    var a = new Uint8Array(8), s = '';
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (var i = 0; i < 8; i++) a[i] = Math.floor(Math.random() * 256);
+    for (var j = 0; j < 8; j++) s += ('0' + a[j].toString(16)).slice(-2);
+    return s;
+  }
+  var mediaDb = null;
+  function media() {
+    return new Promise(function (ok, no) {
+      if (mediaDb) return ok(mediaDb);
+      if (!window.indexedDB) return no(new Error('This browser has no storage for photos.'));
+      var rq = indexedDB.open(APP.id + '.media', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('photos'); };
+      rq.onsuccess = function () { mediaDb = rq.result; ok(mediaDb); };
+      rq.onerror = function () { no(rq.error || new Error('Photo storage would not open.')); };
+    });
+  }
+  function mediaDo(rw, fn) {
+    return media().then(function (db) {
+      return new Promise(function (ok, no) {
+        var tx = db.transaction('photos', rw ? 'readwrite' : 'readonly'), r = fn(tx.objectStore('photos'));
+        tx.oncomplete = function () { ok(r ? r.result : undefined); };
+        tx.onerror = tx.onabort = function () { no(tx.error || new Error('Photo storage failed.')); };
+      });
+    });
+  }
+  function photoGet(id) { return mediaDo(false, function (st) { return st.get(id); }); }
+  function photoPut(id, blob) { b64.delete(id); return mediaDo(true, function (st) { return st.put(blob, id); }); }
+  function photoDel(id) { b64.delete(id); dropThumb(id); return mediaDo(true, function (st) { return st.delete(id); }).catch(function () { /* fine */ }); }
+  var thumbs = new Map(), b64 = new Map();
+  function dropThumb(id) { if (thumbs.has(id)) { URL.revokeObjectURL(thumbs.get(id)); thumbs.delete(id); } }
+  function thumbInto(img, id) {
+    if (thumbs.has(id)) { img.src = thumbs.get(id); return; }
+    photoGet(id).then(function (b) { if (b) { thumbs.set(id, URL.createObjectURL(b)); img.src = thumbs.get(id); } }).catch(function () { /* no photo */ });
+  }
+  function askKeep() {   /* ask the browser not to clear this app's storage when space runs low */
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(function (p) { if (!p) navigator.storage.persist(); }).catch(function () { /* fine */ });
+  }
+  function shrink(file) {   /* a JPEG no more than 1280 px across; drawing it on a canvas drops the camera's own data, GPS included */
+    return new Promise(function (ok, no) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1280 / Math.max(w, h)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(function (b) { if (b) ok(b); else no(new Error('The photo could not be made smaller.')); }, 'image/jpeg', 0.72);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); no(new Error('That file isn\u2019t a photo this browser can read.')); };
+      img.src = url;
+    });
+  }
+  function nearWords(p) {
+    var me = bestKnown();
+    if (!me || Date.now() - me.at > 3600000) return '';
+    var dist = sosDist(me, p);
+    return dist < 30 ? 'here' : sosKm(dist) + ' ' + T.point(sosBear(me, p));
+  }
+
+  var pe = null;   /* the pin being made or changed: {isNew, pin, fix, watch, photo (undefined: unchanged, null: removed, Blob), url} */
+  function pinOpen(pin) {
+    var isNew = !pin;
+    pe = { isNew: isNew, pin: isNew ? { id: newPinId(), kind: 'custom', name: '', note: '', lat: null, lon: null, acc: null, alt: null, at: Date.now(), photo: false } : JSON.parse(JSON.stringify(pin)),
+      fix: null, watch: null, photo: undefined, url: null, err: '' };
+    $('pinTitle').textContent = isNew ? 'New pin' : pe.pin.name;
+    $('pinName').value = pe.pin.name; $('pinNote').value = pe.pin.note || '';
+    $('pinImg').classList.add('hide'); $('pinImg').removeAttribute('src');
+    if (pe.pin.photo) photoGet(pe.pin.id).then(function (b) { if (b && pe && pe.photo === undefined) { pe.url = URL.createObjectURL(b); pinRender(); } }).catch(function () { /* fine */ });
+    if (isNew && navigator.geolocation) {
+      pe.watch = navigator.geolocation.watchPosition(function (p) {
+        var c = p.coords; keepFix(c);
+        if (!pe || !pe.isNew) return;
+        if (!pe.fix || c.accuracy <= pe.fix.acc || Date.now() - pe.fix.at > 20000) pe.fix = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, alt: c.altitude, at: Date.now() };
+        pe.err = ''; pinRender();
+      }, function (e) { if (pe) { pe.err = e.code === 1 ? locOff() : 'Still waiting for the GPS. Get into the open and give it a minute.'; pinRender(); } },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
+    } else if (isNew) pe.err = 'This browser can\u2019t read the GPS.';
+    openSheet('pinSheet'); pinRender();
+  }
+  function pinRender() {
+    if (!pe) return;
+    var p = pe.pin, f = pe.isNew ? pe.fix : p;
+    $('pinWhere').textContent = pe.isNew ? (f ? 'Here, from the GPS' : 'Finding where you are') : 'Dropped ' + hhmm(p.at) + ' ' + dayName(p.at);
+    $('pinAcc').textContent = f && f.acc ? '\u00b1' + Math.round(f.acc) + ' m' : '';
+    $('pinPos').textContent = f ? Math.abs(f.lat).toFixed(5) + (f.lat < 0 ? ' S' : ' N') + ', ' + Math.abs(f.lon).toFixed(5) + (f.lon < 0 ? ' W' : ' E') : '';
+    $('pinErr').textContent = pe.err; $('pinErr').classList.toggle('hide', !pe.err);
+    var kb = $('pinKind'); kb.innerHTML = '';
+    KINDS.forEach(function (k) {
+      var b = document.createElement('button'); b.textContent = k[1]; if (p.kind === k[0]) b.className = 'on';
+      b.onclick = function () { p.kind = k[0]; pinRender(); };
+      kb.appendChild(b);
+    });
+    var hasPhoto = pe.photo === undefined ? !!(p.photo && pe.url) : !!pe.photo;
+    $('pinImg').classList.toggle('hide', !hasPhoto);
+    if (hasPhoto && $('pinImg').getAttribute('src') !== pe.url) $('pinImg').src = pe.url;
+    $('pinPhotoBtn').textContent = hasPhoto ? 'Change photo' : 'Add a photo';
+    $('pinPhotoRm').classList.toggle('hide', !hasPhoto);
+    $('pinSave').disabled = pe.isNew && !pe.fix;
+    $('pinSave').textContent = pe.isNew ? (pe.fix ? 'Save pin' : 'Waiting for the GPS\u2026') : 'Save changes';
+    $('pinCancel').textContent = pe.isNew ? 'Cancel' : 'Close';
+    $('pinMore').classList.toggle('hide', pe.isNew);
+    if (!pe.isNew) {
+      var rr = [['Kind', kindName(p.kind)], ['Dropped', hhmm(p.at) + ' ' + dayName(p.at)]];
+      if (p.alt !== null && isFinite(p.alt)) rr.push(['Height (GPS)', Math.round(p.alt) + ' m']);
+      var nw = nearWords(p); if (nw) rr.push(['From you', nw === 'here' ? 'about here' : nw]);
+      rr.push(['Sent to the Garage', p.sent ? hhmm(p.sent) + ' ' + dayName(p.sent) : 'not yet']);
+      rowsHtml($('pinInfo'), rr);
+    }
+  }
+  function pinClose() {
+    if (pe && pe.watch !== null) navigator.geolocation.clearWatch(pe.watch);
+    if (pe && pe.url) URL.revokeObjectURL(pe.url);
+    pe = null; $('pinImg').removeAttribute('src'); closeSheet('pinSheet');
+  }
+  $('pinDrop').onclick = function () { pinOpen(null); };
+  $('pinCancel').onclick = pinClose;
+  $('pinPhotoBtn').onclick = function () { $('pinPhotoIn').value = ''; $('pinPhotoIn').click(); };
+  $('pinPhotoIn').onchange = function () {
+    var file = $('pinPhotoIn').files[0]; if (!file || !pe) return;
+    $('pinPhotoBtn').disabled = true; $('pinPhotoBtn').textContent = 'Making it smaller\u2026';
+    shrink(file).then(function (b) {
+      if (!pe) return;
+      if (pe.url) URL.revokeObjectURL(pe.url);
+      pe.photo = b; pe.url = URL.createObjectURL(b); pe.err = '';
+    }).catch(function (e) { if (pe) pe.err = e.message; }).then(function () { $('pinPhotoBtn').disabled = false; pinRender(); });
+  };
+  $('pinPhotoRm').onclick = function () { if (!pe) return; if (pe.url) URL.revokeObjectURL(pe.url); pe.url = null; pe.photo = null; pinRender(); };
+  $('pinSave').onclick = function () {
+    if (!pe || (pe.isNew && !pe.fix)) return;
+    var p = pe.pin, ph = pe.photo, done;
+    p.name = $('pinName').value.trim().slice(0, 48) || kindName(p.kind) + ' ' + hhmm(pe.isNew ? Date.now() : p.at);
+    p.note = $('pinNote').value.trim().slice(0, 500);
+    if (pe.isNew) { p.lat = Math.round(pe.fix.lat * 1e6) / 1e6; p.lon = Math.round(pe.fix.lon * 1e6) / 1e6; p.acc = Math.round(pe.fix.acc); p.alt = pe.fix.alt === null || !isFinite(pe.fix.alt) ? null : Math.round(pe.fix.alt); p.at = Date.now(); }
+    p.edited = Date.now();
+    if (ph === undefined) done = Promise.resolve();
+    else if (ph === null) { p.photo = false; p.photoSent = false; done = photoDel(p.id); }
+    else { p.photoSent = false; dropThumb(p.id); done = photoPut(p.id, ph).then(function () { p.photo = true; }); }
+    $('pinSave').disabled = true;
+    done.then(function () {
+      var i = PN.pins.map(function (x) { return x.id; }).indexOf(p.id);
+      if (i >= 0) PN.pins[i] = p; else PN.pins.unshift(p);
+      PN.pins.slice(MAX_PINS).forEach(function (x) { if (x.photo) photoDel(x.id); });
+      PN.pins = PN.pins.slice(0, MAX_PINS);
+      pinStore(); askKeep(); pinClose(); tripRender();
+    }).catch(function (e) { $('pinSave').disabled = false; if (pe) { pe.err = 'The photo couldn\u2019t be kept: ' + e.message; pinRender(); } });
+  };
+  $('pinDel').onclick = function () {
+    if (!pe || !confirm('Remove this pin from the phone? The Garage drops it too, next time you send.')) return;
+    var id = pe.pin.id;
+    PN.pins = PN.pins.filter(function (x) { return x.id !== id; });
+    PN.gone.push(id); PN.gone = PN.gone.slice(-300);
+    photoDel(id); pinStore(); pinClose(); tripRender();
+  };
+  $('pinBack').onclick = function () {
+    var id = pe && pe.pin.id, i = PN.pins.map(function (x) { return x.id; }).indexOf(id);
+    pinClose(); if (i < 0) return;
+    $('backBtn').click(); back.sel = sosD.spots.length + i; backRender();
+  };
+  $('pinMaps').onclick = function () { if (pe) window.open('https://maps.google.com/?q=' + pe.pin.lat.toFixed(6) + ',' + pe.pin.lon.toFixed(6), '_blank', 'noopener'); };
+
+  /* ---- Trip tab ---- */
+  function heightWords(c) { return c && c.hi !== null ? 'climbed ' + Math.round(c.up) + ' m, descended ' + Math.round(c.down) + ' m, highest ' + Math.round(c.hi) + ' m' : ''; }
+  function tripRender() {
+    $('pinCount').textContent = PN.pins.length ? PN.pins.length + ' on this phone' : '';
+    var box = $('pinList'); box.innerHTML = '';
+    if (!PN.pins.length) { var e = document.createElement('p'); e.className = 'campline'; e.style.margin = '0'; e.textContent = 'None yet. Drop one at a camp, a water point, a junction or anything worth finding again.'; box.appendChild(e); }
+    PN.pins.forEach(function (p) {
+      var b = document.createElement('button'); b.className = 'pinrow';
+      var pic;
+      if (p.photo) { pic = document.createElement('img'); pic.alt = ''; thumbInto(pic, p.id); } else { pic = document.createElement('span'); pic.className = 'pk'; pic.innerHTML = KIND_ICON[p.kind] || KIND_ICON.custom; }
+      var mid = document.createElement('span'), t1 = document.createElement('span'), t2 = document.createElement('span'), far = document.createElement('b');
+      t1.className = 'pt1'; t1.textContent = p.name; t2.className = 'pt2'; t2.textContent = kindName(p.kind) + ' \u00b7 ' + hhmm(p.at) + ' ' + dayName(p.at) + (p.note ? ' \u00b7 ' + p.note : '');
+      mid.appendChild(t1); mid.appendChild(t2); far.textContent = nearWords(p);
+      b.appendChild(pic); b.appendChild(mid); b.appendChild(far);
+      b.onclick = function () { pinOpen(p); };
+      box.appendChild(b);
+    });
+    var d = curDrive || LOG.drives.filter(function (x) { return x.segs.length || x.max; })[0];
+    $('tripDriveCap').textContent = curDrive ? 'This drive' : 'Last drive';
+    if (!d) { $('tripDrive').textContent = 'No drives yet. Turn on Drive while you drive and the ride, slope and height are kept.'; return; }
+    var bits = [];
+    if (d.segs.some(function (g) { return g.km !== null; })) bits.push(r1(d.km) + ' km');
+    var hw = heightWords(d.climb); if (hw) bits.push(hw);
+    $('tripDrive').textContent = (curDrive ? 'Since ' + hhmm(d.start) : dayName(d.start) + ' ' + hhmm(d.start) + ' to ' + hhmm(d.end)) + (bits.length ? ': ' + bits.join(', ') + '.' : '.');
+  }
+  $('tripSend').onclick = function () { sendGarage($('tripMsg')); };
+
+  /* ---- More tab ---- */
+  function keepRender() {
+    var nPh = PN.pins.filter(function (p) { return p.photo; }).length;
+    var rows = [['Drives', String(LOG.drives.filter(function (d) { return d.segs.length || d.max; }).length) + ' (keeps the last 40)'], ['Pins', String(PN.pins.length)], ['Photos', String(nPh)]];
+    rowsHtml($('keepRows'), rows);
+    var note = $('keepNote'); note.textContent = '';
+    if (!navigator.storage || !navigator.storage.estimate) return;
+    Promise.all([navigator.storage.estimate(), navigator.storage.persisted ? navigator.storage.persisted() : Promise.resolve(false)]).then(function (r) {
+      rows.push(['Space used', (r[0].usage / 1048576).toFixed(1) + ' MB']); rowsHtml($('keepRows'), rows);
+      note.textContent = r[1] ? 'The phone has agreed to keep this app\u2019s data.' :
+        'The phone can clear this app\u2019s data when it runs short of space' + (IOS ? ', and Safari clears a website\u2019s data after a week or so unused: use it from the home-screen icon' : '') + '. Send to the Garage now and then to keep a copy.';
+    }).catch(function () { /* fine */ });
+  }
+
+  /* ---- Send to the Garage (25 Dec 2026): drives, pins and new photos in one file, prado.phone.v2. A photo goes
+     once (the Garage keeps it); the pins themselves go every time, so a change or a removal reaches the Garage.
+     Sharing a file has to happen straight from the tap, so photos are read ahead (photosWarm) into b64. */
+  function blobB64(b) {
+    return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1] || ''); }; fr.onerror = function () { no(fr.error); }; fr.readAsDataURL(b); });
+  }
+  function photosToSend() { return PN.pins.filter(function (p) { return p.photo && !p.photoSent; }); }
+  function photosWarm() {
+    return Promise.all(photosToSend().filter(function (p) { return !b64.has(p.id); }).map(function (p) {
+      return photoGet(p.id).then(function (b) { return b ? blobB64(b) : ''; }).then(function (s) { b64.set(p.id, s); }).catch(function () { b64.set(p.id, ''); });
+    }));
+  }
+  function pinAt(ms) { var s = isoLocal(ms); return s.slice(0, 10) + ' ' + s.slice(11, 16); }
+  function tripFile() {
+    var drives = driveFile().drives, sendPh = photosToSend();
+    return { schema: 'prado.phone.v2', exported: isoLocal(Date.now()), drives: drives, gone: PN.gone.slice(),
+      pins: PN.pins.map(function (p) {
+        var o = { id: p.id, kind: p.kind, name: p.name, note: p.note || '', lat: p.lat, lon: p.lon, acc: p.acc, alt: p.alt, at: pinAt(p.at) };
+        if (sendPh.indexOf(p) >= 0 && b64.get(p.id)) o.photo_jpeg = b64.get(p.id);
+        return o;
+      }) };
+  }
+  function sendGarage(msg) {
+    var need = photosToSend().filter(function (p) { return !b64.has(p.id); });
+    if (need.length) { msg.textContent = 'Getting ' + need.length + ' photo' + (need.length === 1 ? '' : 's') + ' ready\u2026'; photosWarm().then(function () { msg.textContent = 'Ready: tap Send to the Garage again.'; }); return; }
+    var data = tripFile();
+    if (!data.drives.length && !data.pins.length && !data.gone.length) { msg.textContent = 'Nothing to send yet.'; return; }
+    var sentIds = data.pins.filter(function (p) { return p.photo_jpeg; }).map(function (p) { return p.id; });
+    var what = [data.drives.length + ' drive' + (data.drives.length === 1 ? '' : 's'), data.pins.length + ' pin' + (data.pins.length === 1 ? '' : 's')].concat(sentIds.length ? [sentIds.length + ' photo' + (sentIds.length === 1 ? '' : 's')] : []).join(', ');
+    var done = function (how) {
+      var now = Date.now();
+      PN.pins.forEach(function (p) { p.sent = now; if (sentIds.indexOf(p.id) >= 0) { p.photoSent = true; b64.delete(p.id); } });
+      pinStore(); msg.textContent = how + ' ' + what + '. On the Mac: Data > History > Trip log > From the phone > Bring in.';
+      if (view === 'trip') tripRender();
+    };
+    var name = 'prado-trip-' + isoLocal(Date.now()).slice(0, 10) + '.json', txt = JSON.stringify(data), file = null;
+    try { file = new File([txt], name, { type: 'application/json' }); } catch (e) { /* old browser */ }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Prado trip' }).then(function () { done('Sent'); }).catch(function () { /* closed */ });
+      return;
+    }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    done('Saved ' + name + ' with');
+  }
+
+  /* ---- Rattle finder ---- */
+  var rat = { buf: [], timer: null, watch: null, fix: null, bins: {}, spec: null, pk: null, err: '', lastBin: 0 };
+  if (!(TD.tyreMm > 0)) TD.tyreMm = 0;
+  function ratMotion(e) {
+    var a = e.acceleration && e.acceleration.x !== null && e.acceleration.x !== undefined ? e.acceleration : e.accelerationIncludingGravity;
+    if (!a || a.x === null || a.x === undefined) return;
+    rat.buf.push({ t: performance.now(), v: [a.x, a.y, a.z] });
+    if (rat.buf.length > 1100) rat.buf.splice(0, rat.buf.length - 1024);
+  }
+  function ratSpeed() {
+    var now = performance.now();
+    if (gps.speed !== null && now - gps.at < 3000) return gps.speed;
+    return rat.fix && now - rat.fix.at < 3000 ? rat.fix.sp : null;
+  }
+  function ratN() {
+    var b = rat.buf; if (b.length < 20) return 256;
+    var fs = (b.length - 1) / (b[b.length - 1].t - b[0].t) * 1000;
+    return fs > 80 ? 512 : 256;
+  }
+  function ratTick() {
+    rat.spec = T.spectrum(rat.buf, ratN());
+    rat.pk = T.peakOf(rat.spec, 2);
+    var sp = ratSpeed(), now = performance.now();
+    if (rat.spec && now - rat.lastBin > 1000) {
+      rat.lastBin = now;
+      var key = sp === null ? 'none' : sp < 1 ? 'stop' : String(Math.floor(sp * 3.6 / 10) * 10);
+      var bin = rat.bins[key];
+      if (!bin || Math.abs(bin.df - rat.spec.df) > rat.spec.df * 0.03 || bin.amp.length !== rat.spec.amp.length) bin = rat.bins[key] = { n: 0, amp: new Float64Array(rat.spec.amp.length), df: rat.spec.df, sp: 0 };
+      for (var i = 0; i < bin.amp.length; i++) bin.amp[i] += rat.spec.amp[i];
+      bin.n++; bin.sp += sp || 0;
+    }
+    ratRender();
+  }
+  function ratRatio(hz, sp) { var w = sp ? T.wheelHz(sp, TD.tyreMm) : null; return w ? hz / w : null; }
+  function ratRender() {
+    var pk = rat.pk, sp = ratSpeed(), sig = pk && pk.stand >= 2.5;
+    $('ratErr').textContent = rat.err; $('ratErr').classList.toggle('hide', !rat.err);
+    $('ratHz').textContent = pk ? (sig ? pk.hz.toFixed(1) + ' Hz' : 'none') : '--';
+    $('ratAmp').textContent = pk ? 'size ' + pk.amp.toFixed(2) + ' m/s\u00b2' : rat.buf.length ? 'Listening\u2026' : 'Waiting for the motion sensor';
+    var wh = sp ? T.wheelHz(sp, TD.tyreMm) : null;
+    $('ratWheel').textContent = !pk ? '' : !sig ? 'No one shake stands out right now.' :
+      (sp === null ? 'No GPS speed' : Math.round(sp * 3.6) + ' km/h') + (wh ? ': the wheels turn ' + wh.toFixed(1) + ' times a second, so this is ' + (pk.hz / wh).toFixed(2) + '\u00d7 a wheel turn.' : sp !== null && !(TD.tyreMm > 0) ? '. Put in the tyre height to compare with the wheels.' : '.');
+    var b = rat.buf, fs = b.length > 20 ? (b.length - 1) / (b[b.length - 1].t - b[0].t) * 1000 : 0;
+    $('ratRate').textContent = fs ? 'Readings: about ' + Math.round(fs) + ' a second, so it sees shakes up to about ' + Math.round(fs / 2) + ' Hz.' : '';
+    ratPlot(wh);
+    var keys = Object.keys(rat.bins).sort(function (x, y) { var v = function (k) { return k === 'none' ? -2 : k === 'stop' ? -1 : +k; }; return v(x) - v(y); }), rows = [];
+    keys.forEach(function (k) {
+      var bin = rat.bins[k], spec = { df: bin.df, amp: bin.amp.map(function (v) { return v / bin.n; }) }, p = T.peakOf(spec, 2);
+      if (!p) return;
+      var label = k === 'none' ? 'No GPS speed' : k === 'stop' ? 'Stopped' : k + ' to ' + (+k + 10) + ' km/h', r = ratRatio(p.hz, bin.sp / bin.n);
+      rows.push([label, p.stand < 2.5 ? 'nothing stands out' : p.hz.toFixed(1) + ' Hz, ' + p.amp.toFixed(2) + ' m/s\u00b2' + (r && k !== 'stop' && k !== 'none' ? ', ' + r.toFixed(1) + '\u00d7 wheel' : '')]);
+    });
+    rowsHtml($('ratTable'), rows.length ? rows : [['Nothing yet', 'it fills in a row a speed']]);
+  }
+  function ratPlot(wh) {
+    var c = $('ratPlot'), g = c.getContext('2d'), W = c.width, H = c.height, cs = getComputedStyle(document.documentElement);
+    var col = function (v) { return cs.getPropertyValue(v).trim(); };
+    g.clearRect(0, 0, W, H);
+    var s = rat.spec; if (!s) return;
+    var top = 0, i, n = s.amp.length, x0 = 34, y0 = H - 26, fmax = n * s.df;
+    for (i = 2; i < n; i++) top = Math.max(top, s.amp[i]);
+    top = top * 1.15 || 1;
+    var X = function (f) { return x0 + (W - x0 - 8) * f / fmax; }, Y = function (a) { return y0 - (y0 - 8) * a / top; };
+    g.strokeStyle = col('--border'); g.lineWidth = 1; g.font = '20px Space Grotesk, sans-serif'; g.fillStyle = col('--muted');
+    for (var f = 0; f <= fmax; f += fmax > 60 ? 10 : 5) { g.beginPath(); g.moveTo(X(f), 8); g.lineTo(X(f), y0); g.stroke(); g.fillText(String(f), X(f) - 6, H - 4); }
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(W - 8, y0); g.stroke();
+    g.fillText('Hz', W - 32, y0 - 6);
+    if (wh) [1, 2].forEach(function (m) { if (wh * m < fmax) { g.setLineDash([6, 6]); g.strokeStyle = col('--warn'); g.beginPath(); g.moveTo(X(wh * m), 8); g.lineTo(X(wh * m), y0); g.stroke(); g.setLineDash([]); g.fillStyle = col('--warn'); g.fillText(m + '\u00d7', X(wh * m) + 4, 26); } });
+    g.strokeStyle = col('--text'); g.lineWidth = 2.5; g.beginPath();
+    for (i = 1; i < n; i++) { var px = X(i * s.df), py = Y(s.amp[i]); if (i === 1) g.moveTo(px, py); else g.lineTo(px, py); }
+    g.stroke();
+    if (rat.pk && rat.pk.stand >= 2.5) { g.fillStyle = col('--checked'); g.beginPath(); g.arc(X(rat.pk.hz), Y(rat.pk.amp), 7, 0, Math.PI * 2); g.fill(); }
+  }
+  $('ratOpen').onclick = function () {
+    openSheet('ratSheet'); rat.buf = []; rat.spec = null; rat.pk = null; rat.err = '';
+    $('ratTyre').value = TD.tyreMm > 0 ? TD.tyreMm : '';
+    askSensors().then(function (ok) {
+      if (!ok) rat.err = 'Motion access was refused, so the shake can\u2019t be read.';
+      window.addEventListener('devicemotion', ratMotion);
+    });
+    if (navigator.geolocation && gpsWatch === null) {
+      rat.watch = navigator.geolocation.watchPosition(function (p) {
+        var c = p.coords; rat.fix = { sp: c.speed !== null && isFinite(c.speed) ? Math.max(0, c.speed) : null, at: performance.now() };
+        if (rat.fix.sp === null) rat.fix = null;
+      }, function (e) { if (e.code === 1) rat.err = 'Location is off for this app, so shakes can\u2019t be matched to speed.'; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
+    }
+    clearInterval(rat.timer); rat.timer = setInterval(ratTick, 500); ratRender();
+  };
+  $('ratTyre').onchange = function () { var v = parseFloat($('ratTyre').value); TD.tyreMm = v >= 400 && v <= 1500 ? Math.round(v) : 0; tdStore(); ratRender(); };
+  $('ratClear').onclick = function () { rat.bins = {}; ratRender(); };
+  $('ratDone').onclick = function () {
+    clearInterval(rat.timer); rat.timer = null; window.removeEventListener('devicemotion', ratMotion);
+    if (rat.watch !== null) navigator.geolocation.clearWatch(rat.watch); rat.watch = null; rat.fix = null;
+    closeSheet('ratSheet');
+  };
+
+  if (sim && /[?&]pinSample/.test(location.search)) {   /* sample pins for checking the layout off the car */
+    var t9 = Date.now() - 5400000;
+    PN = { pins: [{ id: 'a1b2c3d4e5f60718', kind: 'camp', name: 'Creek camp', note: 'Flat spot under the red gums, room for the awning', lat: -34.9312, lon: 138.6105, acc: 6, alt: 51, at: t9, photo: false },
+      { id: 'b1b2c3d4e5f60718', kind: 'water', name: 'Tank at the hut', note: '', lat: -34.95, lon: 138.65, acc: 9, alt: 120, at: t9 - 7200000, photo: false },
+      { id: 'c1b2c3d4e5f60718', kind: 'junction', name: 'Turn-off to the lookout, easy to miss', note: 'Left after the cattle grid', lat: -35.01, lon: 138.7, acc: 12, alt: 300, at: t9 - 86400000, photo: false }], gone: [] };
+    here = { lat: -34.93, lon: 138.6, acc: 8, at: Date.now() };
+    if (LOG.drives[0]) LOG.drives[0].climb = { up: 342, down: 318, hi: 612, lo: 48 };
+  }
+  showTab((/[?&]tab=(camp|trip|more|drive)/.exec(location.search) || [0, 'level'])[1]);
 /*END-TOOLS*/
 
   if (!APP.camp) { $('campCard').classList.add('hide'); $('campBtn').classList.add('hide'); }

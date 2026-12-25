@@ -298,11 +298,159 @@
   /* ---- slope sight: the camera's angle above (+) or below (-) level, from the phone's up vector ---- */
   function sightAngle(up) { return Math.asin(clamp(-up[2], -1, 1)) / D2R; }
 
+  /* ---- moon (25 Dec 2026): Meeus, Astronomical Algorithms chapter 47, the larger terms only (good to about
+     0.1 degree, a minute or two on rise and set). Phase from the sun-moon elongation (chapter 48). ---- */
+  function moonGeo(when) {   /* geocentric: ecliptic lon/lat (degrees), distance (km), the days and centuries used */
+    var d = when / 86400000 + 2440587.5 - 2451545.0, T = d / 36525;
+    var L = 218.3164477 + 481267.88123421 * T, D = (297.8501921 + 445267.1114034 * T) * D2R;
+    var M = (357.5291092 + 35999.0502909 * T) * D2R, Mp = (134.9633964 + 477198.8675055 * T) * D2R, F = (93.2720950 + 483202.0175233 * T) * D2R;
+    var s = Math.sin, c = Math.cos;
+    var lon = L + 6.288774 * s(Mp) + 1.274027 * s(2 * D - Mp) + 0.658314 * s(2 * D) + 0.213618 * s(2 * Mp) - 0.185116 * s(M) - 0.114332 * s(2 * F) +
+      0.058793 * s(2 * D - 2 * Mp) + 0.057066 * s(2 * D - M - Mp) + 0.053322 * s(2 * D + Mp) + 0.045758 * s(2 * D - M) - 0.040923 * s(M - Mp) -
+      0.034720 * s(D) - 0.030383 * s(M + Mp);
+    var lat = 5.128122 * s(F) + 0.280602 * s(Mp + F) + 0.277693 * s(Mp - F) + 0.173237 * s(2 * D - F) + 0.055413 * s(2 * D - Mp + F) +
+      0.046271 * s(2 * D - Mp - F) + 0.032573 * s(2 * D + F);
+    var dist = 385000.56 - 20905.355 * c(Mp) - 3699.111 * c(2 * D - Mp) - 2955.968 * c(2 * D) - 569.925 * c(2 * Mp);
+    return { lon: wrap360(lon), lat: lat, dist: dist, d: d, T: T };
+  }
+  function moonHorizontal(when, lat, lon) {   /* geocentric elevation and azimuth, and the distance */
+    var g = moonGeo(when), eps = (23.4392911 - 0.0130042 * g.T) * D2R, l = g.lon * D2R, b = g.lat * D2R;
+    var ra = Math.atan2(Math.sin(l) * Math.cos(eps) - Math.tan(b) * Math.sin(eps), Math.cos(l));
+    var dec = Math.asin(Math.sin(b) * Math.cos(eps) + Math.cos(b) * Math.sin(eps) * Math.sin(l));
+    var gmst = 280.46061837 + 360.98564736629 * g.d + 0.000387933 * g.T * g.T;
+    var h = (gmst + lon) * D2R - ra, la = lat * D2R;
+    var el = Math.asin(clamp(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(h), -1, 1)) / D2R;
+    var az = wrap360(Math.atan2(Math.sin(h), Math.cos(h) * Math.sin(la) - Math.tan(dec) * Math.cos(la)) / D2R + 180);
+    return { el: el, az: az, dist: g.dist };
+  }
+  /* Where the moon is at `when` (epoch ms), as seen from here: el with parallax and refraction, az from true north. */
+  function moonPos(when, lat, lon) {
+    var m = moonHorizontal(when, lat, lon), par = Math.asin(6378.14 / m.dist) / D2R;
+    var el = m.el - par * Math.cos(m.el * D2R);
+    if (el > -1) el += 1.02 / Math.tan((el + 10.3 / (el + 5.11)) * D2R) / 60;
+    return { el: el, az: m.az, dist: m.dist };
+  }
+  /* How much of the moon is lit (0 to 1), waxing or waning, and its age in days since new (about). */
+  function moonPhase(when) {
+    var g = moonGeo(when), T = g.T;
+    var M = (357.52911 + 35999.05029 * T) * D2R;
+    var sunLon = 280.46646 + 36000.76983 * T + (1.914602 - 0.004817 * T) * Math.sin(M) + 0.019993 * Math.sin(2 * M);
+    var el = wrap360(g.lon - sunLon), psi = Math.acos(clamp(Math.cos(g.lat * D2R) * Math.cos(el * D2R), -1, 1));
+    var R = 149598000, i = Math.atan2(R * Math.sin(psi), g.dist - R * Math.cos(psi));
+    return { lit: (1 + Math.cos(i)) / 2, waxing: el < 180, age: el / 360 * 29.530589 };
+  }
+  /* Moonrises and moonsets between from and to (epoch ms): [{t, rise}], in order. Steps of 10 minutes, then refined.
+     Rise and set: the top of the moon on the horizon, geocentric height 0.7275 x parallax - 34' refraction (Meeus 15). */
+  function moonEvents(lat, lon, from, to) {
+    var out = [], step = 600000;
+    var f = function (t) { var m = moonHorizontal(t, lat, lon); return m.el - (0.7275 * Math.asin(6378.14 / m.dist) / D2R - 0.5667); };
+    var t0 = from, v0 = f(t0);
+    for (var t1 = from + step; t0 < to; t1 += step) {
+      var v1 = f(t1);
+      if ((v0 < 0) !== (v1 < 0)) {
+        var a = t0, b = t1, va = v0, vb = v1;
+        for (var k = 0; k < 4; k++) { var m = a + (b - a) * va / (va - vb), vm = f(m); if ((va < 0) === (vm < 0)) { a = m; va = vm; } else { b = m; vb = vm; } }
+        var tx = Math.round(a + (b - a) * va / (va - vb));
+        if (tx >= from && tx <= to) out.push({ t: tx, rise: v0 < 0 });
+      }
+      t0 = t1; v0 = v1;
+    }
+    return out;
+  }
+  function phaseWords(p) {
+    if (p.lit < 0.03) return 'new moon';
+    if (p.lit > 0.97) return 'full moon';
+    if (Math.abs(p.lit - 0.5) < 0.06) return p.waxing ? 'first quarter' : 'last quarter';
+    return (p.waxing ? 'waxing ' : 'waning ') + (p.lit < 0.5 ? 'crescent' : 'gibbous');
+  }
+
+  /* ---- climb and descent (25 Dec 2026): height from the GPS, smoothed over about 8 s, counted in 10 m steps so
+     GPS height noise (several metres) doesn't add up to a climb. The dash's minute log is counted the same way in
+     the Garage (trip_log.py). ---- */
+  var CLIMB_STEP = 10, CLIMB_TAU = 8000, CLIMB_ACC = 30;
+  function climbNew() { return { up: 0, down: 0, hi: null, lo: null, ema: null, at: 0, anchor: null }; }
+  function climbStep(st, alt, vacc, at) {   /* alt metres (null: none), vacc: its accuracy in metres (null: not given), at epoch ms */
+    if (alt === null || alt === undefined || !isFinite(alt) || (vacc !== null && vacc !== undefined && isFinite(vacc) && vacc > CLIMB_ACC)) return st;
+    if (st.ema === null || at - st.at > 60000) st.ema = alt;
+    else st.ema += (alt - st.ema) * (1 - Math.exp(-(at - st.at) / CLIMB_TAU));
+    st.at = at;
+    if (st.anchor === null) st.anchor = st.ema;
+    var dz = st.ema - st.anchor;
+    if (dz >= CLIMB_STEP) { st.up += dz; st.anchor = st.ema; }
+    else if (dz <= -CLIMB_STEP) { st.down -= dz; st.anchor = st.ema; }
+    if (st.hi === null || st.ema > st.hi) st.hi = st.ema;
+    if (st.lo === null || st.ema < st.lo) st.lo = st.ema;
+    return st;
+  }
+
+  /* ---- rattle finder (25 Dec 2026): the strongest shake frequency from the motion sensor. The samples come
+     unevenly spaced, so they are put on an even grid first, then each axis gets a Hann window and an FFT and the
+     three are added, so it doesn't matter how the phone sits. Amplitude in m/s^2 (peak). ---- */
+  function fft(re, im) {   /* in place, radix 2; n a power of two */
+    var n = re.length, i, j = 0, k, len;
+    for (i = 1; i < n; i++) {
+      var bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { var tr = re[i]; re[i] = re[j]; re[j] = tr; var ti = im[i]; im[i] = im[j]; im[j] = ti; }
+    }
+    for (len = 2; len <= n; len <<= 1) {
+      var ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (i = 0; i < n; i += len) {
+        var cr = 1, ci = 0;
+        for (k = 0; k < len / 2; k++) {
+          var ar = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci, ai = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+          re[i + k + len / 2] = re[i + k] - ar; im[i + k + len / 2] = im[i + k] - ai;
+          re[i + k] += ar; im[i + k] += ai;
+          var nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+        }
+      }
+    }
+  }
+  /* samples: [{t: ms, v: [x, y, z]}], oldest first. Uses the newest n points' worth. null if too few. */
+  function spectrum(samples, n) {
+    if (samples.length < n / 2) return null;
+    var tEnd = samples[samples.length - 1].t, span = tEnd - samples[0].t;
+    if (span <= 0) return null;
+    var fs = (samples.length - 1) / span * 1000, dur = (n - 1) / fs * 1000, tStart = tEnd - dur;
+    if (samples[0].t > tStart + 1000 / fs) return null;   /* not n points' worth yet */
+    var amp = new Float64Array(n / 2), wsum = 0, w = new Float64Array(n), a;
+    for (var i = 0; i < n; i++) { w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)); wsum += w[i]; }
+    for (a = 0; a < 3; a++) {
+      var re = new Float64Array(n), im = new Float64Array(n), j = 0, mean = 0;
+      for (i = 0; i < n; i++) {
+        var t = tStart + i / fs * 1000;
+        while (j < samples.length - 2 && samples[j + 1].t < t) j++;
+        var p = samples[j], q = samples[j + 1] || p, f = q.t > p.t ? clamp((t - p.t) / (q.t - p.t), 0, 1) : 0;
+        re[i] = p.v[a] + (q.v[a] - p.v[a]) * f; mean += re[i];
+      }
+      mean /= n;
+      for (i = 0; i < n; i++) re[i] = (re[i] - mean) * w[i];
+      fft(re, im);
+      for (i = 1; i < n / 2; i++) { var m = 2 * Math.sqrt(re[i] * re[i] + im[i] * im[i]) / wsum; amp[i] += m * m; }
+    }
+    for (i = 0; i < n / 2; i++) amp[i] = Math.sqrt(amp[i]);
+    return { fs: fs, df: fs / n, amp: amp };
+  }
+  /* The strongest frequency at or above fmin (Hz), between bins by a parabola. null if nothing stands out. */
+  function peakOf(spec, fmin) {
+    if (!spec) return null;
+    var k0 = Math.max(1, Math.ceil(fmin / spec.df)), best = -1, sum = 0, cnt = 0;
+    for (var k = k0; k < spec.amp.length - 1; k++) { sum += spec.amp[k]; cnt++; if (best < 0 || spec.amp[k] > spec.amp[best]) best = k; }
+    if (best < 0 || !cnt) return null;
+    var y0 = spec.amp[best - 1], y1 = spec.amp[best], y2 = spec.amp[best + 1], den = y0 - 2 * y1 + y2;
+    var off = den ? clamp(0.5 * (y0 - y2) / den, -0.5, 0.5) : 0;
+    return { hz: (best + off) * spec.df, amp: y1, stand: y1 / (sum / cnt) };
+  }
+  /* Wheel turns a second at speed (m/s) for a tyre of this outside diameter (mm). */
+  function wheelHz(speed, diaMm) { return diaMm > 0 ? speed / (Math.PI * diaMm / 1000) : null; }
+
   var api = { sunDay: sunDay, sunPos: sunPos, sunVec: sunVec, wmm: wmm, decimalYear: decimalYear, rot: rot, apply: apply, headingOf: headingOf,
     facing: facing, panelNow: panelNow, panelNormal: panelNormal, panelBest: panelBest, sunShare: sunShare, angleBetween: angleBetween,
     SIDES: SIDES, sideOf: sideOf, sunSides: sunSides, shadeBest: shadeBest, point: point, pointWords: pointWords, wrap360: wrap360, wrap180: wrap180,
     BANDS: BANDS, band: band, roughNew: roughNew, roughStep: roughStep, roughClose: roughClose, stretches: stretches, roughTotals: roughTotals,
-    sightAngle: sightAngle };
+    sightAngle: sightAngle, moonGeo: moonGeo, moonPos: moonPos, moonPhase: moonPhase, moonEvents: moonEvents, phaseWords: phaseWords,
+    CLIMB_STEP: CLIMB_STEP, climbNew: climbNew, climbStep: climbStep, fft: fft, spectrum: spectrum, peakOf: peakOf, wheelHz: wheelHz };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ToolsCore = api;
 })(this);
